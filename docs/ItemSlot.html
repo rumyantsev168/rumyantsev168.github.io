@@ -44,8 +44,8 @@
             <ul>
                 <li><code>json</code> - A file URL for a JSON configuration. If present, all other attributes are ignored.</li>
                 <li><code>item</code> - An image URL</li>
-                <li><code>tooltip</code> - Any text, supports Minecraft color codes</li>
-                <li><code>count</code> - Any number or text, supports Minecraft color codes</li>
+                <li><code>tooltip</code> - Any text, supports Minecraft color codes, <i>thanks to <a href="https://github.com/FoxInFlame/MinecraftColorCodes/blob/master/MinecraftColorCodes.min.3.7.js" target="_blank">this script</a> by <a href="https://github.com/FoxInFlame" target="_blank">FoxInFlame</a></i></li>
+                <li><code>count</code> - Any number or text, also supports Minecraft color codes</li>
                 <li><code>durability</code> - Any number, can be positive or negative</li>
                 <li><code>large</code> - Whether the slot is large</li>
             </ul>
@@ -60,8 +60,13 @@
     "image": String,
     "style": String
 }</code>
-            The <code>image</code> property must be either a URL or a base64 encoded image. The <code>style</code> property is optional and defines CSS styling for the <code class="language-html">&lt;item-slot&gt;</code> element.<br>
+            Each property corresponds to an attribute.
+            The <code>image</code> property must be either a URL or a base64 encoded image.
+            The <code>style</code> property is optional and defines CSS styling for the <code class="language-html">&lt;item-slot&gt;</code> element.<br>
             An empty JSON object (<code class="language-json">{}</code>) produces an empty slot.
+        </p>
+        <p>
+            <a href="mctooltip.html">This page</a> can help you create a correct <code>tooltip</code> property/attribute value.
         </p>
         <p>
             <b>Examples:</b><br>

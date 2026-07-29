@@ -24,7 +24,7 @@
         </header>
         <p class="text-center">
             This page can create a custom Minecraft inventory mock-up in HTML! Click "Render" to see your changes.<br>
-            If you edit an item with your own uploaded image, you'll have to reupload the image.
+            <i>If you edit an item that has your own uploaded image, you'll have to reupload the image.</i>
         </p>
         <div style="display: grid; grid-template-columns: repeat(2, calc(50% - 7.5px)); gap: 15px; width: 100%; height: fit-content; min-height: 584px">
             <div> 
@@ -113,9 +113,9 @@
                 </form>
             </div>
             <div style="display: flex; flex-direction: column; align-items: center; gap: 20px; height: fit-content; min-height: 564px; overflow: hidden; margin: 10px 0">
-                <details id="items" open>
-                    <summary>Items</summary>
-                </details>
+                <div id="items" open>
+                    <p>&#X25bc; <u>Slots</u></p>
+                </div>
                 <item-slot-grid id="item-slot-grid"></item-slot-grid>
             </div>
         </div>
@@ -284,9 +284,9 @@
             }
 
             function updateItemsDetails() {
-                const summary = itemsDetails.querySelector("summary");
+                const header = itemsDetails.querySelector("p");
                 itemsDetails.innerHTML = "";
-                if (summary) itemsDetails.appendChild(summary);
+                if (header) itemsDetails.appendChild(header);
 
                 const list = document.createElement("ul");
                 list.style.listStyle = "none";
@@ -301,8 +301,8 @@
                     li.style.padding = "0.25em 0";
 
                     const preview = document.createElement("div");
-                    preview.style.width = "34px";
-                    preview.style.height = "34px";
+                    preview.style.width = "40px";
+                    preview.style.height = "40px";
                     preview.style.display = "flex";
                     preview.style.alignItems = "center";
                     preview.style.justifyContent = "center";
@@ -312,7 +312,6 @@
                     if (it === null) {
                         preview.innerText = "[empty]";
                         preview.style.fontSize = "0.6em";
-                        preview.style.padding = "0.2em";
                     } else if (it.image) {
                         const img = document.createElement("img");
                         img.src = it.image;
@@ -338,7 +337,7 @@
                     title.style.maxWidth = "317px";
                     title.style.overflow = "hidden";
                     title.style.textOverflow = "ellipsis";
-                    title.innerText = it === null ? "Empty slot" : (it.image || "Item slot");
+                    title.innerText = it === null ? "" : (it.image || "No item image");
                     const meta = document.createElement("div");
                     meta.style.fontSize = "0.8em";
                     meta.style.opacity = "0.8";
@@ -412,12 +411,31 @@
                 addEditItemLabel.innerText = "Edit item";
 
                 if (it === null) {
-                    if (urlInputItem) urlInputItem.value = "";
-                    if (fileInputItem) fileInputItem.value = "";
-                    if (countInputItem) countInputItem.value = "";
-                    if (durabilityInputItem) durabilityInputItem.value = "";
-                    if (tooltipInputItem) tooltipInputItem.value = "";
-                    if (stylesInputItem) stylesInputItem.value = "";
+                    if (clearButton) clearButton.disabled = true;
+                    if (urlInputItem) {
+                        urlInputItem.value = "";
+                        urlInputItem.disabled = true;
+                    }
+                    if (fileInputItem) {
+                        fileInputItem.value = "";
+                        fileInputItem.disabled = true;
+                    }
+                    if (countInputItem) {
+                        countInputItem.value = "";
+                        countInputItem.disabled = true;
+                    }
+                    if (durabilityInputItem) {
+                        durabilityInputItem.value = "";
+                        durabilityInputItem.disabled = true;
+                    }
+                    if (tooltipInputItem) {
+                        tooltipInputItem.value = "";
+                        tooltipInputItem.disabled = true;
+                    }
+                    if (stylesInputItem) {
+                        stylesInputItem.value = "";
+                        stylesInputItem.disabled = true;
+                    }
                     if (emptyCheck) emptyCheck.checked = true;
                 } else {
                     if (urlInputItem) urlInputItem.value = it.image && !it.image.startsWith("data:") ? it.image : "";
@@ -452,7 +470,8 @@
                 let result = null;
                 if (resultCheck && resultCheck.checked) {
                     const resultObj = await buildItemFromInputs(true);
-                    if (resultObj && Object.keys(resultObj).length > 0) result = resultObj;
+                    if (resultObj && Object.keys(resultObj).length > 0) { result = resultObj }
+                    else { result = {} }
                 }
 
                 return {
