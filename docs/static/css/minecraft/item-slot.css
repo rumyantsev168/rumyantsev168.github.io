@@ -60,9 +60,6 @@ item-slot, item-slot-grid {
     top: -0.1em;
     right: -0.1em;
 }
-item-slot[large] > .item-slot {
-    padding: 0.3em;
-}
 .item-slot > span {
     position: absolute;
     bottom: -0.1em;
@@ -73,15 +70,6 @@ item-slot[large] > .item-slot {
     color: #ffffff;
     text-shadow: 0.1em 0.1em 0 color-mix(in srgb, 32% currentColor, black);
     z-index: 100;
-}
-item-slot[large] > .item-slot > span {
-    bottom: 0.2em;
-    right: 0.2em;
-}
-.item-slot > img.item-image {
-    width: 2em;
-    height: 2em;
-    object-fit: contain;
 }
 .item-slot-hover-overlay {
     display: none;
@@ -106,11 +94,6 @@ item-slot[large] > .item-slot > span {
     height: 0.1em;
     z-index: 50;
 }
-item-slot[large] .item-slot-durability {
-    bottom: 0.5em;
-    left: 0.5em;
-    z-index: 49;
-}
 .item-slot-durability-bg {
     position: absolute;
     bottom: 0.1em;
@@ -118,10 +101,6 @@ item-slot[large] .item-slot-durability {
     width: 1.7em;
     height: 0.2em;
     background-color: #1E0F1E;
-}
-item-slot[large] .item-slot-durability-bg {
-    bottom: 0.4em;
-    left: 0.5em;
 }
 .item-slot-tooltip {
     display: none;

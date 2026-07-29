@@ -41,15 +41,19 @@ class ItemSlot extends HTMLElement {
     static assetsLoaded = false;
     static loadingPromises = [];
     static get observedAttributes() {
-        return ["large", "item", "count", "tooltip", "durability"];
+        return ["json", "large", "item", "count", "tooltip", "durability"];
     }
 
     constructor() {
         super();
         this._rendered = false;
+        this._rendering = false;
+        this._connected = false;
     }
 
     connectedCallback() {
+        if (this._connected || this._rendering) return;
+
         if (ItemSlot.assetsLoaded) {
             this.render();
             return;
@@ -91,6 +95,8 @@ class ItemSlot extends HTMLElement {
             const loader = document.getElementById("item-slot-loading");
             if (loader) loader.remove();
         });
+
+        this._connected = true;
     }
 
     // Ensures the necessary files are only loaded once
@@ -119,21 +125,47 @@ class ItemSlot extends HTMLElement {
         });
     }
 
-    render() {
-        if (this._rendered) return;
+    async render() {
+        if (this._rendered || this._rendering) return;
+        this._rendering = true;
 
         const itemSlot = document.createElement("div");
         itemSlot.className = "item-slot";
 
-        const isLarge = this.hasAttribute("large");  // Adds padding via CSS, not handled here
-        const itemSrc = this.getAttribute("item");
-        const itemCount = this.getAttribute("count");
-        const itemTooltip = this.getAttribute("tooltip");
-        const itemDurability = parseInt(this.getAttribute("durability"));
+        let isLarge,
+            itemSrc,
+            itemCount,
+            itemTooltip,
+            itemDurability,
+            itemStyles;
+
+        const dataUrl = this.getAttribute("json");
+        await fetch(dataUrl)
+        .then(res => res.json())
+        .then(data => {
+            isLarge = data.large;
+            itemSrc = data.image;
+            itemCount = data.count;
+            itemTooltip = data.tooltip;
+            itemDurability = data.durability;
+            itemStyles = data.style;
+        }).catch(err => {
+            isLarge = this.hasAttribute("large");
+            itemSrc = this.getAttribute("item");
+            itemCount = this.getAttribute("count");
+            itemTooltip = this.getAttribute("tooltip");
+            itemDurability = parseInt(this.getAttribute("durability"));
+        });
+        
+        if (isLarge) {
+            itemSlot.style.padding = "0.3em";
+        }
 
         if (itemSrc) {
             const itemImg = document.createElement("img");
-            itemImg.className = "item-image";
+            itemImg.style.width = "2em";
+            itemImg.style.height = "2em";
+            itemImg.style.objectFit = "contain";
             itemImg.src = itemSrc;
             itemSlot.appendChild(itemImg);
             this._itemImg = itemImg;
@@ -141,7 +173,11 @@ class ItemSlot extends HTMLElement {
 
         if (itemCount) {
             const itemCountSpan = document.createElement("span");
-            itemCountSpan.appendChild(itemCount.replaceColorCodes());
+            itemCountSpan.appendChild(itemCount.toString().replaceColorCodes());
+            if (isLarge) {
+                itemCountSpan.style.bottom = "0.2em";
+                itemCountSpan.style.right = "0.2em";
+            }
             itemSlot.appendChild(itemCountSpan);
             this._itemCount = itemCountSpan;
         }
@@ -185,9 +221,21 @@ class ItemSlot extends HTMLElement {
 
             const durabilityBarBg = document.createElement("div");
             durabilityBarBg.className = "item-slot-durability-bg";
+
+            if (isLarge) {
+                durabilityBar.style.bottom = "0.5em";
+                durabilityBar.style.left = "0.5em";
+                durabilityBar.style.zIndex = "49";
+                durabilityBarBg.style.bottom = "0.4em";
+                durabilityBarBg.style.left = "0.5em";
+            }
             itemSlot.append(durabilityBarBg, durabilityBar);
             this._durabilityBar = durabilityBar;
             this._durabilityBarBg = durabilityBarBg;
+        }
+
+        if (itemStyles) {
+            this.setAttribute("style", itemStyles);
         }
 
         const hoverOverlay = document.createElement("div");
@@ -196,6 +244,7 @@ class ItemSlot extends HTMLElement {
 
         this.appendChild(itemSlot);
         this._rendered = true;
+        this._rendering = false;
     }
 
     disconnectedCallback() {
@@ -205,7 +254,7 @@ class ItemSlot extends HTMLElement {
     }
 
     attributeChangedCallback(name, oldValue, newValue) {
-        if (oldValue === newValue) return;
+        if (oldValue === newValue || !this._connected) return;
         this.innerHTML = "";
         this.disconnectedCallback();
         this._rendered = false;
@@ -216,97 +265,120 @@ class ItemSlot extends HTMLElement {
 /* Item Slot Grid */
 class ItemSlotGrid extends HTMLElement {
     static get observedAttributes() {
-        return ["size", "label", "continue"];
+        return ["json", "size", "label", "continue"];
     }
 
     constructor() {
         super();
-        this._rawHtml = this.innerHTML.trim();
-    }
-
-    render() {
-        const size = this.getAttribute("size") || "3x3";
-        let [width, height] = size.split("x").map(Number);
-        if (isNaN(width) || isNaN(height)) {
-            console.warn("Invalid size for <crafting-grid>! Using 3x3 as default");
-            width = 3; height = 3;
-        }
-        const doContinue = this.hasAttribute("continue");
-        const isError = this.hasAttribute("error");
-
-        const rows = document.createDocumentFragment();
-
-        let result;
-        if (this._rawHtml) {
-            const temp = document.createElement("div");
-            temp.innerHTML = this._rawHtml;
-            const allSlots = [...temp.children].filter(el => el.tagName.toLowerCase() === "item-slot");
-
-            const resultIndex = allSlots.findIndex(el => el.hasAttribute("result"));
-            if (resultIndex !== -1) {
-                result = allSlots.splice(resultIndex, 1)[0];
-            }
-
-            const slots = [...allSlots]
-            const totalSlots = width * height
-
-            for (let i = 0; i < height; i++) {
-                let rowContainer = document.createElement("div");
-                rowContainer.className = "item-slot-row";
-                for (let j = 0; j < width; j++) {
-                    const idx = i*width + j;
-                    if (idx < slots.length) {
-                        rowContainer.appendChild(slots[idx]);
-                    } else if (doContinue) {
-                        rowContainer.appendChild(document.createElement("item-slot"));
-                    }
-                }
-                rows.appendChild(rowContainer);
-            }
-        } else {
-            for (let i = 0; i < height; i++) {
-                let rowContainer = document.createElement("div");
-                rowContainer.className = "item-slot-row";
-                rowContainer.innerHTML = "<item-slot></item-slot>".repeat(width);
-                rows.appendChild(rowContainer);
-            }
-        }
-
-        const grid = document.createElement("div");
-        grid.className = "item-slot-grid";
-        grid.appendChild(rows);
-
-        const mainContainer = document.createElement("div");
-        mainContainer.className = "item-slot-mcui";
-        const title = this.getAttribute("label");
-        if (title) {
-            const titleSpan = document.createElement("span");
-            titleSpan.innerText = title;
-            mainContainer.style.paddingTop = "0";
-            mainContainer.appendChild(titleSpan);
-        }
-
-        if (result) {
-            const arrow = document.createElement("div");
-            arrow.className = isError ? "item-slot-crafting-arrow-no" :
-                                        "item-slot-crafting-arrow-yes";
-            const craftingDiv = document.createElement("div");
-            craftingDiv.className = "item-slot-crafting-ui";
-            craftingDiv.append(grid, arrow, result);
-            mainContainer.appendChild(craftingDiv);
-        } else {
-            mainContainer.appendChild(grid);
-        }
-
-        this.replaceChildren(mainContainer);
+        this._rendered = false;
+        this._rendering = false;
+        this._connected = false;
     }
 
     connectedCallback() {
+        if (this._connected || this._rendering) return;
         this.render();
+        this._connected = true;
+    }
+
+    async render() {
+        if (this._rendered || this._rendering) return;
+        this._rendering = true;
+
+        const mainContainer = document.createElement("div");
+        mainContainer.className = "item-slot-mcui";
+        const grid = document.createElement("div");
+        grid.className = "item-slot-grid";
+        
+        let width,
+            height,
+            title,
+            doContinue,
+            rows,
+            isError,
+            result;
+        
+        const dataUrl = this.getAttribute("json");
+        await fetch(dataUrl)
+        .then(res => res.json())
+        .then(data => {
+            width = data.width || 3;
+            height = data.height || 3;
+            title = data.title;
+            doContinue = data.continue;
+            rows = data.rows;
+            isError = data.error;
+            result = data.result;
+        }).catch(err => {
+            width = 3;
+            height = 3;
+            title = "";
+            doContinue = true;
+            rows = [[], [], []];
+            isError = false;
+            result = null;
+        });
+
+            if (title) {
+                const titleSpan = document.createElement("span");
+                titleSpan.innerText = title;
+                mainContainer.style.paddingTop = "0";
+                mainContainer.appendChild(titleSpan);
+            }
+
+            const rowsFrag = document.createDocumentFragment();
+            for (let i = 0; i < Math.min(height, rows.length); i++) {
+                const row = rows[i];
+                const rowContainer = document.createElement("div");
+                rowContainer.className = "item-slot-row";
+                for (let j = 0; j < Math.min(width, row.length); j++) {
+                    const item = row[j];
+                    let itemSlotEl;
+                    if (item) {
+                        const itemDataUrl = URL.createObjectURL(new Blob([JSON.stringify(item)], { type: "application/json" }));
+                        itemSlotEl = document.createElement("item-slot");
+                        itemSlotEl.setAttribute("json", itemDataUrl);
+                    } else {
+                        itemSlotEl = document.createElement("div");
+                        itemSlotEl.style.width = "2.2em";
+                        itemSlotEl.style.height = "2.2em";
+                    }
+                    rowContainer.appendChild(itemSlotEl);
+                }
+                if (doContinue) {
+                    for (let i = 0; i < width-row.length; i++) {
+                        const itemSlotEl = document.createElement("item-slot");
+                        rowContainer.appendChild(itemSlotEl);
+                    }
+                }
+                rowsFrag.appendChild(rowContainer);
+            }
+            grid.appendChild(rowsFrag);
+
+            if (result) {
+                const itemDataUrl = URL.createObjectURL(new Blob([JSON.stringify(result)], { type: "application/json" }));
+                const itemSlotEl = document.createElement("item-slot");
+                itemSlotEl.setAttribute("json", itemDataUrl);
+                const arrow = document.createElement("div");
+                arrow.className = isError ? "item-slot-crafting-arrow-no" :
+                                            "item-slot-crafting-arrow-yes";
+                const craftingDiv = document.createElement("div");
+                craftingDiv.className = "item-slot-crafting-ui";
+                craftingDiv.append(grid, arrow, itemSlotEl);
+                mainContainer.appendChild(craftingDiv);
+            } else {
+                mainContainer.appendChild(grid);
+            }
+
+            this.appendChild(mainContainer);
+            this._rendered = true;
+            this._rendering = false;
     }
 
     attributeChangedCallback(name, oldValue, newValue) {
-        if (oldValue === newValue) return;
+        if (oldValue === newValue || !this._connected) return;
+        this.innerHTML = "";
+        this._rendered = false;
         this.render();
     }
 }

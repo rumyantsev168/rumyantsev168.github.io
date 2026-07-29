@@ -19,8 +19,3 @@ fetch(`https://rumyantsev168.goatcounter.com/counter/${encodeURIComponent(locati
     viewsCount.title = "Stats by goatcounter.com!"
     pageHeader.after(viewsCount);
 })
-
-// Trim newline characters inside code.code-block elements
-document.querySelectorAll("code.code-block").forEach(el => {
-    el.innerText = el.innerText.trim();
-});

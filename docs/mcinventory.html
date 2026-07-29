@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0">
+    <meta name="description" content="Make mock-ups of Minecraft inventories">
+    <link rel="icon" href="static/icons/Page.png">
+    <link rel="stylesheet" href="static/css/stylesheet.css">
+    <script async data-goatcounter="https://rumyantsev168.goatcounter.com/count" src="//gc.zgo.at/count.js"></script>
+    <style>
+        #items {
+            width: 100%;
+            flex: 1;
+            overflow-y: auto;
+        }
+    </style>
+    <title>Minecraft Inventory Maker</title>
+</head>
+<body>
+    <main style="max-width: 1000px">
+        <header>
+            <h1>Minecraft Inventory Maker</h1>
+            <hr size="1px">
+        </header>
+        <p class="text-center">
+            This page can create a custom Minecraft inventory mock-up in HTML! Click "Render" to see your changes.<br>
+            If you edit an item with your own uploaded image, you'll have to reupload the image.
+        </p>
+        <div style="display: grid; grid-template-columns: repeat(2, calc(50% - 7.5px)); gap: 15px; width: 100%; height: fit-content; min-height: 584px">
+            <div> 
+                <form class="form" id="form">
+                    <div>
+                        <label for="titleInput">Grid title</label>
+                        <input type="text" id="titleInput" placeholder="Container">
+                    </div>
+                    <div>
+                        <label for="widthInput">Grid size</label>
+                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 5px;">
+                            <input type="number" id="widthInput" placeholder="Width" required>
+                            <span>&times;</span>
+                            <input type="number" id="heightInput" placeholder="Height" required>
+                        </div>
+                    </div>
+                    <hr>
+                    <div>
+                        <label for="urlInput">Add item</label>
+                        <div style="display: flex; justify-content: space-between; gap: 5px;">
+                            <input type="url" id="urlInput" placeholder="Image URL">
+                            <span>or</span>
+                            <button type="button" id="clearButton">Clear</button>
+                            <input type="file" accept="image/jpeg, image/png" id="fileInput">
+                        </div>
+                    </div>
+                    <div>
+                        <div style="display: flex; justify-content: space-between; gap: 5px;">
+                            <input type="text" id="countInput" placeholder="Count">
+                            <input type="number" id="durabilityInput" placeholder="Durability">
+                        </div>
+                    </div>
+                    <div style="display: grid; grid-template-columns: repeat(2, calc(50% - 2.5px)); gap: 5px;">
+                        <textarea id="tooltipText" placeholder="Tooltip"></textarea>
+                        <textarea id="stylesText" placeholder="CSS styles"></textarea>
+                    </div>
+                    <div class="form-controls">
+                        <div class="checkbox">
+                            <input type="checkbox" id="emptyCheck">
+                            <label for="emptyCheck">No slot</label>
+                        </div>
+                        <div class="buttons">
+                            <button type="button" id="addButton">Add</button>
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="form-controls">
+                        <div style="display: flex; align-items: center; gap: 10px">
+                            <div class="checkbox">
+                                <input type="checkbox" id="resultCheck">
+                                <label for="resultCheck">Add the result item</label>
+                            </div>
+                            <div class="checkbox">
+                                <input disabled type="checkbox" id="resultLargeCheck">
+                                <label for="resultLargeCheck">Large</label>
+                            </div>
+                            <div class="checkbox">
+                                <input disabled type="checkbox" id="resultErrorCheck">
+                                <label for="resultErrorCheck">Won't craft</label>
+                            </div>
+                        </div>
+                    </div>
+                    <div>
+                        <div style="display: flex; justify-content: space-between; gap: 5px;">
+                            <input disabled type="url" id="resultUrlInput" placeholder="Image URL">
+                            <span>or</span>
+                            <button disabled type="button" id="resultClearButton">Clear</button>
+                            <input disabled type="file" accept="image/jpeg, image/png" id="resultFileInput">
+                        </div>
+                    </div>
+                    <div>
+                        <div style="display: flex; justify-content: space-between; gap: 5px;">
+                            <input disabled type="text" id="resultCountInput" placeholder="Count">
+                            <input disabled type="number" id="resultDurabilityInput" placeholder="Durability">
+                        </div>
+                    </div>
+                    <div style="display: grid; grid-template-columns: repeat(2, calc(50% - 2.5px)); gap: 5px;">
+                        <textarea disabled id="resultTooltipText" placeholder="Tooltip"></textarea>
+                        <textarea disabled id="resultStylesText" placeholder="CSS styles"></textarea>
+                    </div>
+                    <div class="buttons">
+                        <a href="ItemSlot.html">How to use it?</a>
+                        <button type="button" id="getJsonButton">Get JSON</button>
+                        <button type="button" id="renderButton">Render</button>
+                    </div>
+                </form>
+            </div>
+            <div style="display: flex; flex-direction: column; align-items: center; gap: 20px; height: fit-content; min-height: 564px; overflow: hidden; margin: 10px 0">
+                <details id="items" open>
+                    <summary>Items</summary>
+                </details>
+                <item-slot-grid id="item-slot-grid"></item-slot-grid>
+            </div>
+        </div>
+    </main>
+    <script src="static/js/main.js"></script>
+    <script src="static/js/minecraft/ItemSlot.js" localassets></script>
+    <script src="static/js/minecraft/Tooltip.js" localassets></script>
+    <script>
+        (function () {
+            // Utility: read file to data URL
+            function readFileAsDataURL(file) {
+                return new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = () => resolve(reader.result);
+                    reader.onerror = reject;
+                    reader.readAsDataURL(file);
+                });
+            }
+
+            // DOM elements
+            const form = document.getElementById("form");
+            const itemSlotGrid = document.getElementById("item-slot-grid");
+
+            const titleInput = document.getElementById("titleInput");
+            const widthInput = document.getElementById("widthInput");
+            const heightInput = document.getElementById("heightInput");
+            const itemsDetails = document.getElementById("items");
+
+            const emptyCheck = document.getElementById("emptyCheck");
+            const urlInputItem = document.getElementById("urlInput");
+            const fileInputItem = document.getElementById("fileInput");
+            const clearButtonItem = document.getElementById("clearButton");
+            const countInputItem = document.getElementById("countInput");
+            const durabilityInputItem = document.getElementById("durabilityInput");
+            const tooltipInputItem = document.getElementById("tooltipText");
+            const stylesInputItem = document.getElementById("stylesText");
+
+            const resultCheck = document.getElementById("resultCheck");
+            const resultLargeCheck = document.getElementById("resultLargeCheck");
+            const resultErrorCheck = document.getElementById("resultErrorCheck");
+            const urlInputResult = document.getElementById("resultUrlInput");
+            const fileInputResult = document.getElementById("resultFileInput");
+            const clearButtonResult = document.getElementById("resultClearButton");
+            const countInputResult = document.getElementById("resultCountInput");
+            const durabilityInputResult = document.getElementById("resultDurabilityInput");
+            const tooltipInputResult = document.getElementById("resultTooltipText");
+            const stylesInputResult = document.getElementById("resultStylesText");
+            
+            const addEditItemLabel = document.querySelector("label[for='urlInput']");
+            const addButton = document.getElementById("addButton");
+            const getJsonButton = document.getElementById("getJsonButton");
+            const renderButton = document.getElementById("renderButton");
+
+            // State
+            let items = [];
+            let editingIndex = -1;
+            let continueFlag = false;
+
+            form.addEventListener("change", (event) => {
+                if (event.target.type == "checkbox") {
+                    switch (event.target.id) {
+                        case "emptyCheck":
+                            urlInputItem.disabled = event.target.checked;
+                            fileInputItem.disabled = event.target.checked;
+                            clearButton.disabled = event.target.checked;
+                            countInputItem.disabled = event.target.checked;
+                            durabilityInputItem.disabled = event.target.checked;
+                            tooltipInputItem.disabled = event.target.checked;
+                            stylesInputItem.disabled = event.target.checked;
+                            break;
+                        case "resultCheck":
+                            resultLargeCheck.disabled = !event.target.checked;
+                            resultErrorCheck.disabled = !event.target.checked;
+                            urlInputResult.disabled = !event.target.checked;
+                            fileInputResult.disabled = !event.target.checked;
+                            clearButtonResult.disabled = !event.target.checked;
+                            countInputResult.disabled = !event.target.checked;
+                            durabilityInputResult.disabled = !event.target.checked;
+                            tooltipInputResult.disabled = !event.target.checked;
+                            stylesInputResult.disabled = !event.target.checked;
+                            break;
+                    }
+                }
+            });
+
+            clearButton.onclick = () => { fileInput.value = "" }
+            clearButtonResult.onclick = () => { fileInputResult.value = "" }
+
+            // Helpers
+            function buildItemFromInputs(isResult = false) {
+                const urlInput = isResult ? urlInputResult : urlInputItem;
+                const fileInput = isResult ? fileInputResult : fileInputItem;
+                const countInput = isResult ? countInputResult : countInputItem;
+                const durabilityInput = isResult ? durabilityInputResult : durabilityInputItem;
+                const tooltipInput = isResult ? tooltipInputResult : tooltipInputItem;
+                const stylesInput = isResult ? stylesInputResult : stylesInputItem;
+
+                // if inputs are unexpectedly missing, resolve to null to avoid throwing
+                if (!urlInput || !fileInput || !countInput || !durabilityInput || !tooltipInput) {
+                    return Promise.resolve(null);
+                }
+
+                const item = {};
+                const file = fileInput.files && fileInput.files[0];
+                const urlVal = urlInput.value?.trim();
+
+                if (file) {
+                    return readFileAsDataURL(file).then(dataUrl => {
+                        if (dataUrl) item.image = dataUrl;
+                        const countVal = countInput.value?.trim();
+                        if (countVal) item.count = countVal;
+                        const tooltipVal = tooltipInput.value?.trim();
+                        if (tooltipVal) item.tooltip = tooltipVal;
+                        const durVal = durabilityInput.value;
+                        if (durVal !== "" && !isNaN(durVal)) item.durability = parseFloat(durVal);
+                        const stylesVal = stylesInput.value?.trim();
+                        if (stylesVal) item.style = stylesVal;
+                        if (isResult && resultLargeCheck.checked) item.large = true;
+                        return item;
+                    });
+                } else {
+                    if (urlVal) item.image = urlVal;
+                    const countVal = countInput.value?.trim();
+                    if (countVal) item.count = countVal;
+                    const tooltipVal = tooltipInput.value?.trim();
+                    if (tooltipVal) item.tooltip = tooltipVal;
+                    const durVal = durabilityInput.value;
+                    if (durVal !== "" && !isNaN(durVal)) item.durability = parseFloat(durVal);
+                    const stylesVal = stylesInput.value?.trim();
+                    if (stylesVal) item.style = stylesVal;
+                    if (isResult && resultLargeCheck.checked) item.large = true;
+                    return Promise.resolve(item);
+                }
+            }
+
+            function clearAddInputs() {
+                if (clearButton) clearButton.disabled = false;
+                if (emptyCheck) emptyCheck.checked = false;
+                if (urlInputItem) {
+                    urlInputItem.value = "";
+                    urlInputItem.disabled = false;
+                }
+                if (fileInputItem) {
+                    fileInputItem.value = "";
+                    fileInputItem.disabled = false;
+                }
+                if (countInputItem) {
+                    countInputItem.value = "";
+                    countInputItem.disabled = false;
+                }
+                if (durabilityInputItem) {
+                    durabilityInputItem.value = "";
+                    durabilityInputItem.disabled = false;
+                }
+                if (tooltipInputItem) {
+                    tooltipInputItem.value = "";
+                    tooltipInputItem.disabled = false;
+                }
+                if (stylesInputItem) {
+                    stylesInputItem.value = "";
+                    stylesInputItem.disabled = false;
+                }
+                editingIndex = -1;
+                addButton.innerText = "Add";
+                addEditItemLabel.innerText = "Add item";
+            }
+
+            function updateItemsDetails() {
+                const summary = itemsDetails.querySelector("summary");
+                itemsDetails.innerHTML = "";
+                if (summary) itemsDetails.appendChild(summary);
+
+                const list = document.createElement("ul");
+                list.style.listStyle = "none";
+                list.style.padding = "0";
+                list.style.margin = "0.5em 0";
+
+                items.forEach((it, index) => {
+                    const li = document.createElement("li");
+                    li.style.display = "flex";
+                    li.style.alignItems = "center";
+                    li.style.gap = "0.5em";
+                    li.style.padding = "0.25em 0";
+
+                    const preview = document.createElement("div");
+                    preview.style.width = "34px";
+                    preview.style.height = "34px";
+                    preview.style.display = "flex";
+                    preview.style.alignItems = "center";
+                    preview.style.justifyContent = "center";
+                    preview.style.border = "1px solid #ddd";
+                    preview.style.background = "#fafafa";
+
+                    if (it === null) {
+                        preview.innerText = "[empty]";
+                        preview.style.fontSize = "0.6em";
+                        preview.style.padding = "0.2em";
+                    } else if (it.image) {
+                        const img = document.createElement("img");
+                        img.src = it.image;
+                        img.style.width = "32px";
+                        img.style.height = "32px";
+                        img.style.objectFit = "contain";
+                        img.style.imageRendering = "pixelated";
+                        img.alt = it.image || "";
+                        if (it.tooltip) { img.title = it.tooltip.replaceAll(/&[0123456789abcdeflmno]/g, "") }
+                        preview.appendChild(img);
+                    } else if (it.tooltip) {
+                        preview.title = it.tooltip.replaceAll(/&[0123456789abcdeflmno]/g, "");
+                    }
+
+                    li.appendChild(preview);
+
+                    const desc = document.createElement("div");
+                    desc.style.flex = "1";
+                    const title = document.createElement("div");
+                    title.style.fontSize = "0.9em";
+                    title.style.fontWeight = "600";
+                    title.style.flex = "1";
+                    title.style.maxWidth = "317px";
+                    title.style.overflow = "hidden";
+                    title.style.textOverflow = "ellipsis";
+                    title.innerText = it === null ? "Empty slot" : (it.image || "Item slot");
+                    const meta = document.createElement("div");
+                    meta.style.fontSize = "0.8em";
+                    meta.style.opacity = "0.8";
+                    const parts = [];
+                    if (it && it.count) parts.push(`x${it.count}`);
+                    if (it && (typeof it.durability !== "undefined")) parts.push(`Durability: ${it.durability}`);
+                    meta.innerText = parts.join(" • ");
+                    desc.appendChild(title);
+                    desc.appendChild(meta);
+                    li.appendChild(desc);
+
+                    const controls = document.createElement("div");
+                    controls.style.display = "flex";
+                    controls.style.gap = "0.25em";
+
+                    const editBtn = document.createElement("button");
+                    editBtn.type = "button";
+                    editBtn.innerText = "Edit";
+                    editBtn.addEventListener("click", () => onEditItem(index));
+                    controls.appendChild(editBtn);
+
+                    const removeBtn = document.createElement("button");
+                    removeBtn.type = "button";
+                    removeBtn.innerText = "Remove";
+                    removeBtn.addEventListener("click", () => {
+                        items.splice(index, 1);
+                        updateItemsDetails();
+                    });
+                    controls.appendChild(removeBtn);
+
+                    li.appendChild(controls);
+                    list.appendChild(li);
+                });
+
+                itemsDetails.appendChild(list);
+            }
+
+            async function onAddOrSaveClicked() {
+                if (editingIndex >= 0) {
+                    if (emptyCheck && emptyCheck.checked) {
+                        items[editingIndex] = null;
+                        clearAddInputs();
+                        updateItemsDetails();
+                        return;
+                    }
+                    const built = await buildItemFromInputs(false);
+                    if (built) items[editingIndex] = built;
+                    clearAddInputs();
+                    updateItemsDetails();
+                    return;
+                }
+
+                if (emptyCheck && emptyCheck.checked) {
+                    items.push(null);
+                    clearAddInputs();
+                    updateItemsDetails();
+                    return;
+                }
+
+                const built = await buildItemFromInputs(false);
+                if (built && Object.keys(built).length > 0) items.push(built);
+                else items.push({});
+                clearAddInputs();
+                updateItemsDetails();
+            }
+
+            function onEditItem(index) {
+                const it = items[index];
+                editingIndex = index;
+                addButton.innerText = "Save";
+                addEditItemLabel.innerText = "Edit item";
+
+                if (it === null) {
+                    if (urlInputItem) urlInputItem.value = "";
+                    if (fileInputItem) fileInputItem.value = "";
+                    if (countInputItem) countInputItem.value = "";
+                    if (durabilityInputItem) durabilityInputItem.value = "";
+                    if (tooltipInputItem) tooltipInputItem.value = "";
+                    if (stylesInputItem) stylesInputItem.value = "";
+                    if (emptyCheck) emptyCheck.checked = true;
+                } else {
+                    if (urlInputItem) urlInputItem.value = it.image && !it.image.startsWith("data:") ? it.image : "";
+                    if (fileInputItem) fileInputItem.value = "";
+                    if (countInputItem) countInputItem.value = it.count || "";
+                    if (durabilityInputItem) durabilityInputItem.value = (typeof it.durability !== "undefined") ? it.durability : "";
+                    if (tooltipInputItem) tooltipInputItem.value = it.tooltip || "";
+                    if (stylesInputItem) stylesInputItem.value = it.style || "";
+                    if (emptyCheck) emptyCheck.checked = false;
+                }
+
+                itemsDetails.open = true;
+                addButton.scrollIntoView({ behavior: "smooth", block: "nearest" });
+            }
+
+            async function buildJsonObject() {
+                const width = parseInt(widthInput?.value) || 3;
+                const height = parseInt(heightInput?.value) || 3;
+                const title = titleInput?.value || "";
+
+                const rows = [];
+                const totalSlots = width * height;
+                const padded = items.slice(0, totalSlots);
+                while (padded.length < totalSlots) padded.push(null);
+
+                for (let r = 0; r < height; r++) {
+                    const start = r * width;
+                    const rowSlice = padded.slice(start, start + width);
+                    rows.push(rowSlice);
+                }
+
+                let result = null;
+                if (resultCheck && resultCheck.checked) {
+                    const resultObj = await buildItemFromInputs(true);
+                    if (resultObj && Object.keys(resultObj).length > 0) result = resultObj;
+                }
+
+                return {
+                    width,
+                    height,
+                    title,
+                    continue: continueFlag,
+                    rows,
+                    error: resultErrorCheck.checked,
+                    result
+                };
+            }
+
+            let currentJsonUrl = null;
+            function setGridJsonUrlFromObject(obj) {
+                if (currentJsonUrl) {
+                    try { URL.revokeObjectURL(currentJsonUrl); } catch (e) {}
+                    currentJsonUrl = null;
+                }
+                const blob = new Blob([JSON.stringify(obj, null, 4)], { type: "application/json" });
+                const url = URL.createObjectURL(blob);
+                currentJsonUrl = url;
+                itemSlotGrid.setAttribute("json", url);
+            }
+
+            async function onRenderClicked() {
+                const obj = await buildJsonObject();
+                setGridJsonUrlFromObject(obj);
+            }
+
+            async function onGetJsonClicked() {
+                const obj = await buildJsonObject();
+                const jsonText = JSON.stringify(obj, null, 4);
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(jsonText).catch(() => {});
+                }
+                const blob = new Blob([jsonText], { type: "application/json" });
+                const url = URL.createObjectURL(blob);
+                window.open(url, "_blank");
+            }
+
+            if (addButton) {
+                addButton.addEventListener("click", (e) => {
+                    onAddOrSaveClicked().catch(console.error);
+                });
+            }
+
+            if (renderButton) {
+                renderButton.addEventListener("click", (e) => {
+                    onRenderClicked().catch(console.error);
+                });
+            }
+
+            if (getJsonButton) {
+                getJsonButton.addEventListener("click", (e) => {
+                    onGetJsonClicked().catch(console.error);
+                });
+            }
+
+            if (resultCheck) {
+                resultCheck.addEventListener("change", () => {});
+            }
+
+            function init() {
+                items = [];
+                editingIndex = -1;
+                updateItemsDetails();
+                if (!widthInput.value) widthInput.value = "3";
+                if (!heightInput.value) heightInput.value = "3";
+            }
+
+            window.addEventListener("unload", () => {
+                if (currentJsonUrl) {
+                    try { URL.revokeObjectURL(currentJsonUrl); } catch (e) {}
+                }
+            });
+
+            init();
+        })();
+    </script>
+    <noscript>
+        <div class="warning">
+            <img src="static/icons/Warning.png" height="20">
+            <p>
+                Sorry, but this website won't work properly with JavaScript disabled. Please <a href="https://www.enable-javascript.com" target="_blank">enable</a> it.
+            </p>
+        </div>
+    </noscript>
+</body>
+</html>

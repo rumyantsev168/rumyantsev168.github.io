@@ -1,0 +1,42 @@
+{
+    "width": 3,
+    "height": 3,
+    "title": "Crafting",
+    "rows": [
+        [
+            {
+                "tooltip": "Diamond",
+                "image": "https://minecraft.wiki/images/Invicon_Diamond.png"
+            },
+            {
+                "tooltip": "Diamond",
+                "image": "https://minecraft.wiki/images/Invicon_Diamond.png"
+            },
+            {
+                "tooltip": "Diamond",
+                "image": "https://minecraft.wiki/images/Invicon_Diamond.png"
+            }
+        ],
+        [
+            {},
+            {
+                "tooltip": "Stick",
+                "image": "https://minecraft.wiki/images/Invicon_Stick.png"
+            },
+            {}
+        ],
+        [
+            {},
+            {
+                "tooltip": "Stick",
+                "image": "https://minecraft.wiki/images/Invicon_Stick.png"
+            },
+            {}
+        ]
+    ],
+    "result": {
+        "large": true,
+        "tooltip": "Diamond Pickaxe",
+        "image": "https://minecraft.wiki/images/Invicon_Diamond_Pickaxe.png"
+    }
+}

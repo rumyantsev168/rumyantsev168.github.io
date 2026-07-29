@@ -35,21 +35,21 @@ p {
 }
 
 code {
-    background: #f4f4f4;
-    border: 1px solid #ddd;
-    border-radius: 4px;
-    padding: 0px 2px;
-    font-family: monospace;
-    font-size: 0.75em;
-    word-break: break-all;
+    background: #f4f4f4 !important;
+    border: 1px solid #ddd !important;
+    border-radius: 4px !important;
+    padding: 0px 2px !important;
+    font-family: monospace !important;
+    font-size: 0.75em !important;
+    word-break: break-all !important;
 }
 
 code.code-block {
-    display: block;
-    margin: 8px 0;
-    padding: 8px;
-    white-space: pre-wrap;
-    overflow-x: auto;
+    display: block !important;
+    margin: 8px 0 !important;
+    padding: 8px !important;
+    white-space: pre !important;
+    overflow-x: auto !important;
 }
 
 ul, ol {
@@ -98,6 +98,7 @@ footer {
 
 .form textarea {
     width: calc(100% - 6px);
+    height: calc(100% - 6px);
     min-height: 5rem;
     resize: vertical;
 }
@@ -119,7 +120,9 @@ button {
     cursor: pointer;
 }
 
-button:disabled {
+input:disabled,
+button:disabled,
+textarea:disabled {
     cursor: not-allowed;
 }
 

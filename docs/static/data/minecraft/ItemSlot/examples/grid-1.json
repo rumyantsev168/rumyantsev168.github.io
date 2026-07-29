@@ -1,0 +1,129 @@
+{
+    "width": 9,
+    "height": 4,
+    "title": "Inventory",
+    "rows": [
+        [
+            {
+                "durability": 9,
+                "tooltip": "Redstone Torch",
+                "image": "https://minecraft.wiki/images/On_Redstone_Torch_%28texture%29_JE1_BE1.png"
+            },
+            {
+                "image": "https://minecraft.wiki/images/On_Redstone_Wire_Line_%28texture%29_JE1.png"
+            },
+            {
+                "image": "https://minecraft.wiki/images/On_Redstone_Wire_Line_%28texture%29_JE1.png"
+            },
+            {
+                "tooltip": "Dispenser",
+                "image": "https://minecraft.wiki/images/Invicon_Dispenser.png"
+            },
+            {
+                "tooltip": "Arrow",
+                "image": "https://minecraft.wiki/images/Invicon_Arrow.png"
+            },
+            {
+                "count": 4
+            },
+            {},
+            {
+                "image": "https://minecraft.wiki/images/Slot_saddle.png"
+            },
+            {}
+        ],
+        [
+            {
+                "tooltip": "Knowledge Book",
+                "image": "https://minecraft.wiki/images/Invicon_Knowledge_Book.png"
+            },
+            {},
+            {},
+            {
+                "count": "&c-0",
+                "tooltip": "Charcoal",
+                "image": "https://minecraft.wiki/images/Invicon_Charcoal.png"
+            },
+            {},
+            {
+                "tooltip": "Sulfur Cube Goo",
+                "image": "https://minecraft.wiki/images/Sulfur_cube_goo.png"
+            },
+            {},
+            {},
+            {
+                "image": "https://minecraft.wiki/images/Curved_Rail_%28texture%29_JE1.png"
+            }
+        ],
+        [
+            {},
+            {
+                "tooltip": "Etho Slab",
+                "image": "https://minecraft.wiki/images/Invicon_Etho_Slab.png"
+            },
+            {
+                "image": "https://minecraft.wiki/images/Wheat_Age_7_%28texture%29_JE1_BE1.png"
+            },
+            null,
+            {
+                "durability": 20,
+                "tooltip": "Hammer",
+                "image": "https://minecraft.wiki/images/Anvil_Hammer.png"
+            },
+            {},
+            {
+                "tooltip": "Tree",
+                "image": "https://minecraft.wiki/images/Toast_tree.png"
+            },
+            {
+                "tooltip": "Rose",
+                "image": "https://minecraft.wiki/images/thumb/Rose_%28texture%29_BE1.png/96px-Rose_%28texture%29_BE1.png"
+            },
+            {
+                "image": "https://minecraft.wiki/images/Rail_%28texture%29_JE1.png"
+            }
+        ],
+        [
+            {
+                "style": "margin-top: 0.4em",
+                "durability": -9,
+                "tooltip": "Diamond Pickaxe",
+                "image": "https://minecraft.wiki/images/Invicon_Diamond_Pickaxe.png"
+            },
+            {
+                "style": "margin-top: 0.4em",
+                "durability": 0,
+                "tooltip": "Iron Shovel",
+                "image": "https://minecraft.wiki/images/Item_broken.png"
+            },
+            {
+                "style": "margin-top: 0.4em"
+            },
+            {
+                "style": "margin-top: 0.4em",
+                "count": 1,
+                "tooltip": "Golden Apple",
+                "image": "https://minecraft.wiki/images/Invicon_Golden_Apple.png"
+            },
+            {
+                "style": "margin-top: 0.4em"
+            },
+            {
+                "style": "margin-top: 0.4em",
+                "image": "https://minecraft.wiki/images/Fire_1_%28texture%29_JE2-a2.gif"
+            },
+            {
+                "style": "margin-top: 0.4em",
+                "tooltip": "&dStructure Void",
+                "image": "https://minecraft.wiki/images/Invicon_Structure_Void.png"
+            },
+            {
+                "style": "margin-top: 0.4em"
+            },
+            {
+                "style": "margin-top: 0.4em",
+                "image": "https://minecraft.wiki/images/Teleport_to_player.png"
+            }
+        ]
+    ]
+}

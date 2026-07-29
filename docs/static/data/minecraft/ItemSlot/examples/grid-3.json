@@ -1,0 +1,22 @@
+{
+    "width": 5,
+    "height": 1,
+    "title": "Operator Items",
+    "continue": true,
+    "rows": [
+        [
+            {
+                "tooltip": "&dDebug Stick",
+                "image": "https://minecraft.wiki/images/Invicon_Debug_Stick.gif"
+            },
+            {
+                "tooltip": "&dCommand Block",
+                "image": "https://minecraft.wiki/images/Invicon_Command_Block.gif"
+            },
+            {
+                "tooltip": "&dBarrier",
+                "image": "https://minecraft.wiki/images/Invicon_Barrier.png"
+            }
+        ]
+    ]
+}

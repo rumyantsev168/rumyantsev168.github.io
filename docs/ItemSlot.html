@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0">
+    <meta name="description" content="Minecraft-style HTML elements">
+    <link rel="icon" href="static/icons/Page.png">
+    <link rel="stylesheet" href="static/css/stylesheet.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/github.min.css">
+    <script async data-goatcounter="https://rumyantsev168.goatcounter.com/count" src="//gc.zgo.at/count.js"></script>
+    <style>
+        main > h2 {
+            margin-top: 15px;
+            margin-bottom: 5px;
+        }
+        main > h2:first-child {
+            margin-top: 0;
+        }
+    </style>
+    <title>ItemSlot.js Guide</title>
+</head>
+<body>
+    <main style="max-width: 1200px;">
+        <header>
+            <h1>ItemSlot.js Guide</h1>
+            <hr>
+        </header>
+        
+        <h2>1. Introduction</h2>
+        <p>
+            The <code><a href="static/js/minecraft/ItemSlot.js">ItemSlot.js</a></code> script contains definitions for two custom HTML elements: 
+            <ul>
+                <li><code class="language-html">&lt;item-slot&gt;</code></li>
+                <li><code class="language-html">&lt;item-slot-grid&gt;</code></li>
+            </ul>
+            To use them, simply include the JavaScript file in a document using the <code>script</code> tag.
+        </p>
+
+        <h2>2. Usage</h2>
+        <h3>1) <code class="language-html">&lt;item-slot&gt;</code></h3>
+        <p>
+            This element is used to display a single Minecraft inventory slot. It can be placed anywhere on the page and will automatically update on any attribute change.<br>
+            <b>Available attributes:</b>
+            <ul>
+                <li><code>json</code> - A file URL for a JSON configuration. If present, all other attributes are ignored.</li>
+                <li><code>item</code> - An image URL</li>
+                <li><code>tooltip</code> - Any text, supports Minecraft color codes</li>
+                <li><code>count</code> - Any number or text, supports Minecraft color codes</li>
+                <li><code>durability</code> - Any number, can be positive or negative</li>
+                <li><code>large</code> - Whether the slot is large</li>
+            </ul>
+        </p>
+        <p>
+            The JSON configuration for <code class="language-html">&lt;item-slot&gt;</code> has the following structure:
+            <code class="code-block language-json">{
+    "large": Boolean,
+    "count": Number|String,
+    "durability": Number,
+    "tooltip": String,
+    "image": String,
+    "style": String
+}</code>
+            The <code>image</code> property must be either a URL or a base64 encoded image. The <code>style</code> property is optional and defines CSS styling for the <code class="language-html">&lt;item-slot&gt;</code> element.<br>
+            An empty JSON object (<code class="language-json">{}</code>) produces an empty slot.
+        </p>
+        <p>
+            <b>Examples:</b><br>
+            <item-slot item="https://minecraft.wiki/images/Invicon_Enchanted_Golden_Apple.gif" count="999" tooltip="&bEnchanted Golden Apple"></item-slot>
+            <item-slot tooltip="Air" count="&infin;"></item-slot>
+            <item-slot item="https://minecraft.wiki/images/Uncraftable_Splash_Potion_JE2.png" tooltip="&oop ahh splash potion &r(#0438)\n&9Haste potion.potency.127 (8:00)\nStrength potion.potency.127 (8:00)\nRegeneration potion.potency.127 (8:00)\nResistance potion.potency.127 (8:00)\nFire Resistance potion.potency.127 (8:00)\nWater Breathing potion.potency.127 (8:00)\nNight Vision potion.potency.127 (8:00)\nHealth Boost potion.potency.127 (8:00)\nAbsorption potion.potency.127 (8:00)\nSaturation potion.potency.127 (8:00)\n\n&5When Applied:\n&9 +1280 Attack Speed\n +384 Attack Damage\n +512 Max Health\n&o&5Extremely OP\n&r&8minecraft:splash_potion\nNBT: 4 tag(s)" durability="10"></item-slot>
+            <item-slot large item="https://minecraft.wiki/images/thumb/Baby_Chicken_JE3_BE3.png/200px-Baby_Chicken_JE3_BE3.png" count="&cx&3y&az" tooltip="&cchirp"></item-slot>
+        </p>
+
+        <h3>2) <code class="language-html">&lt;item-slot-grid&gt;</code></h3>
+        <p>
+            This is simply a grid of Minecraft slots. It can be used to display items in an inventory, or other slotted containers.<br>
+            Its only available attribute is <code>json</code>, which must be a file URL for the JSON configuration.
+        </p>
+        <p>
+            The JSON configuration for <code class="language-html">&lt;item-slot-grid&gt;</code> has the following structure:
+            <code class="code-block language-json">{
+    "width": Number,
+    "height": Number,
+    "title": String,
+    "continue": Boolean,
+    "rows": List[List[Object|Null]],
+    "error": Boolean,
+    "result": Object|Null
+}</code>
+        <code>width</code> and <code>height</code> are the width and height of the grid in slots, and the <code>title</code> property sets the grid title.
+        <code>rows</code> property must be a list containing lists. Each inner list represents one row with each element being a separate <code class="language-html">&lt;item-slot&gt;</code> configuration object or <code class="language-json">null</code> for no slot.
+        </p>
+        <p>
+            The <code>continue</code> property is a bit tricky. When it's set to <code class="language-json">true</code>, each row will be filled in with empty slots if there's less that <code>width</code> items specified in that row.
+        </p>
+        <p>
+            The <code>result</code> property is used to display the result of a crafting recipe. It must be an object, containing the configuration for the resulting <code class="language-html">&lt;item-slot&gt;</code> (or <code class="language-json">null</code> for no result).
+            Also, if <code>result</code> is not <code class="language-json">null</code> and <code>error</code> is <code class="language-json">true</code>, the crafting arrow will be crossed out.
+        </p>
+        <p>
+            <b>Examples:</b>
+        </p>
+        <p>
+            <item-slot-grid json="static/data/minecraft/ItemSlot/examples/grid-1.json"></item-slot-grid>
+            <item-slot-grid json="static/data/minecraft/ItemSlot/examples/grid-2.json"></item-slot-grid>
+            <item-slot-grid json="static/data/minecraft/ItemSlot/examples/grid-3.json"></item-slot-grid>
+        </p>
+        <p>
+            JSON files:
+            <a href="static/data/minecraft/ItemSlot/examples/grid-1.json" target="_blank">grid-1.json</a>,
+            <a href="static/data/minecraft/ItemSlot/examples/grid-2.json" target="_blank">grid-2.json</a>,
+            <a href="static/data/minecraft/ItemSlot/examples/grid-3.json" target="_blank">grid-3.json</a>
+        </p>
+            
+
+        <h2>3. Testing</h2>
+        <p>
+            <a href="mcinventory.html">This page</a> fully demonstrates the use of <code class="language-html">&lt;item-slot-grid&gt;</code> element, so go test it out! ;)
+        </p>
+
+        <hr>
+        <center><i>All original Minecraft content is &copy; Mojang Studios.</i></center>
+    </main>
+    <script src="static/js/main.js"></script>
+    <script src="static/js/copy.js"></script>
+    <script src="static/js/minecraft/ItemSlot.js" localassets></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js"></script>
+    <script>
+        document.querySelectorAll("code.language-html").forEach(el => hljs.highlightElement(el));
+        document.querySelectorAll("code.language-json").forEach(el => hljs.highlightElement(el));
+    </script>
+    <noscript>
+        <div class="warning">
+            <img src="static/icons/Warning.png" height="20">
+            <p>
+                Sorry, but this website won't work properly with JavaScript disabled. Please <a href="https://www.enable-javascript.com" target="_blank">enable</a> it.
+            </p>
+        </div>
+    </noscript>
+</body>
+</html>

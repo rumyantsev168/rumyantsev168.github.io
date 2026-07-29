@@ -10,22 +10,22 @@
     <title>Index Page</title>
 </head>
 <body>
-    <main style="max-width: 600px">
+    <main style="max-width: 700px">
         <header>
             <h1><a href="test/cf.html" style="color: black; text-decoration: none;">Welcome!</a></h1>
             <img src="static/catwalk.gif" style="width: 100%">
             <hr size="1px" style="margin-top: 0px">
         </header>
-        <div style="display: flex; gap: 20px; width: fit-content; justify-self: center;">
+        <div style="display: flex; gap: 20px; width: 100%; justify-content: center;">
             <div style="display: flex; flex-direction: column; gap: 10px; align-items: center;">
                 <letter-board content="|   HELLO STRANGER !   |  THIS IS MY WEBSITE  |" style="font-size: 18px; border: 3px solid black"></letter-board>
                 <div style="font-size: 35px; background-color: #202020; padding: 5px; color: #ffffff; line-height: 0.8em; border-radius: 5px;">
                     <split-flap id="time-h1"></split-flap>
                     <split-flap id="time-h2"></split-flap>
-                    :
+                    <span>:</span>
                     <split-flap id="time-m1"></split-flap>
                     <split-flap id="time-m2"></split-flap>
-                    :
+                    <span>:</span>
                     <split-flap id="time-s1"></split-flap>
                     <split-flap id="time-s2"></split-flap>
                 </div>
@@ -58,25 +58,21 @@
                     <li><a href="math.html">Math Rendering with MathJax</a></li>
                     <li><a href="static/jupyter/first.html">Jupyter rendering test</a></li>
                     <li><a href="departures.html">Departures Board</a></li>
-                    <li>
-                        <details>
-                            <summary class="a" style="list-style: none;">Minecraft-related pages</summary>
-                            <ul style="padding-left: 15px;">
-                                <li><a href="minecraft.html">Minecraft-style custom HTML</a></li>
-                                <li><a href="mcservers.html">Minecraft server ping</a></li>
-                                <li><a href="mcplayercard.html">Minecraft player card</a></li>
-                            </ul>
-                        </details>
-                    </li>
                 </ul>
             </div>
+        </div>
+        <h3>Minecraft-related pages:</h3>
+        <div style="margin: 5px 0px; display: flex; align-items: center; gap: 15px;">
+            <a href="mcservers.html">Server Ping</a>
+            <a href="mcplayercard.html">Player Card</a>
+            <a href="mcinventory.html">Inventory Maker</a>
         </div>
         <h3>Also check these pages made by me:</h3>
         <ul>
             <li><a href="https://maza64.xyz/mazarca">Mazarca</a></li>
             <li><a href="https://rumyantsev168.github.io/bedwetr">BedWetr</a></li>
             <li><a href="https://rumyantsev168.github.io/bonksmp">bonksmp</a></li>
-            <li><a href="https://rumyantsev168.github.io/snugsmp">Snug SMP</a></li>
+            <!-- <li><a href="https://rumyantsev168.github.io/snugsmp">Snug SMP</a></li> -->
         </ul>
         <div style="margin: 15px 0px; display: flex; align-items: center; gap: 15px;">
             <a href="https://codepen.io/rumyantsev168" target="_blank">My Codepen</a>
