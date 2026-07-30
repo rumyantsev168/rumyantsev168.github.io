@@ -113,10 +113,12 @@
                 </form>
             </div>
             <div style="display: flex; flex-direction: column; align-items: center; gap: 20px; height: fit-content; min-height: 564px; overflow: hidden; margin: 10px 0">
-                <div id="items" open>
+                <div style="width: calc(100% - 22px); padding: 10px; background-color: #ddd; border: 1px solid gray; border-radius: 10px;" id="items">
                     <p>&#X25bc; <u>Slots</u></p>
                 </div>
-                <item-slot-grid id="item-slot-grid"></item-slot-grid>
+                <div>
+                    <item-slot-grid id="item-slot-grid"></item-slot-grid>
+                </div>
             </div>
         </div>
     </main>

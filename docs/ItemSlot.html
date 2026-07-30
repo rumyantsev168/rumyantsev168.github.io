@@ -10,7 +10,7 @@
     <script async data-goatcounter="https://rumyantsev168.goatcounter.com/count" src="//gc.zgo.at/count.js"></script>
     <style>
         main > h2 {
-            margin-top: 15px;
+            margin-top: 20px;
             margin-bottom: 5px;
         }
         main > h2:first-child {
@@ -33,18 +33,18 @@
                 <li><code class="language-html">&lt;item-slot&gt;</code></li>
                 <li><code class="language-html">&lt;item-slot-grid&gt;</code></li>
             </ul>
-            To use them, simply include the JavaScript file in a document using the <code>script</code> tag.
+            To use them, simply include the JavaScript file in a document using the <code class="language-html">&lt;script&gt;</code> tag.
         </p>
 
         <h2>2. Usage</h2>
-        <h3>1) <code class="language-html">&lt;item-slot&gt;</code></h3>
+        <h3 style="margin-top: 10px">1) <code class="language-html">&lt;item-slot&gt;</code></h3>
         <p>
             This element is used to display a single Minecraft inventory slot. It can be placed anywhere on the page and will automatically update on any attribute change.<br>
             <b>Available attributes:</b>
             <ul>
                 <li><code>json</code> - A file URL for a JSON configuration. If present, all other attributes are ignored.</li>
                 <li><code>item</code> - An image URL</li>
-                <li><code>tooltip</code> - Any text, supports Minecraft color codes, <i>thanks to <a href="https://github.com/FoxInFlame/MinecraftColorCodes/blob/master/MinecraftColorCodes.min.3.7.js" target="_blank">this script</a> by <a href="https://github.com/FoxInFlame" target="_blank">FoxInFlame</a></i></li>
+                <li><code>tooltip</code> - Any text, supports Minecraft color codes <i>thanks to <a href="https://github.com/FoxInFlame/MinecraftColorCodes/blob/master/MinecraftColorCodes.min.3.7.js" target="_blank">this script</a> by <a href="https://github.com/FoxInFlame" target="_blank">FoxInFlame</a></i></li>
                 <li><code>count</code> - Any number or text, also supports Minecraft color codes</li>
                 <li><code>durability</code> - Any number, can be positive or negative</li>
                 <li><code>large</code> - Whether the slot is large</li>
@@ -76,7 +76,7 @@
             <item-slot large item="https://minecraft.wiki/images/thumb/Baby_Chicken_JE3_BE3.png/200px-Baby_Chicken_JE3_BE3.png" count="&cx&3y&az" tooltip="&cchirp"></item-slot>
         </p>
 
-        <h3>2) <code class="language-html">&lt;item-slot-grid&gt;</code></h3>
+        <h3 style="margin-top: 10px">2) <code class="language-html">&lt;item-slot-grid&gt;</code></h3>
         <p>
             This is simply a grid of Minecraft slots. It can be used to display items in an inventory, or other slotted containers.<br>
             Its only available attribute is <code>json</code>, which must be a file URL for the JSON configuration.
@@ -113,8 +113,8 @@
         <p>
             JSON files:
             <a href="static/data/minecraft/ItemSlot/examples/grid-1.json" target="_blank">grid-1.json</a>,
-            <a href="static/data/minecraft/ItemSlot/examples/grid-2.json" target="_blank">grid-2.json</a>,
-            <a href="static/data/minecraft/ItemSlot/examples/grid-3.json" target="_blank">grid-3.json</a>
+            <a href="static/data/minecraft/ItemSlot/examples/grid-2.json" target="_blank">grid-2.json</a> and 
+            <a href="static/data/minecraft/ItemSlot/examples/grid-3.json" target="_blank">grid-3.json</a>.
         </p>
             
 
