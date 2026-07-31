@@ -26,7 +26,7 @@
             This page can create a custom Minecraft inventory mock-up in HTML! Click "Render" to see your changes.<br>
             <i>If you edit an item that has your own uploaded image, you'll have to reupload the image.</i>
         </p>
-        <div style="display: grid; grid-template-columns: repeat(2, calc(50% - 7.5px)); gap: 15px; width: 100%; height: fit-content; min-height: 584px">
+        <div style="display: grid; grid-template-columns: repeat(2, calc(50% - 7.5px)); gap: 15px; width: 100%; height: fit-content">
             <div> 
                 <form class="form" id="form">
                     <div>
@@ -60,6 +60,9 @@
                     <div style="display: grid; grid-template-columns: repeat(2, calc(50% - 2.5px)); gap: 5px;">
                         <textarea id="tooltipText" placeholder="Tooltip"></textarea>
                         <textarea id="stylesText" placeholder="CSS styles"></textarea>
+                    </div>
+                    <div>
+                        <input type="text" id="onclickInput" placeholder="Onclick JS">
                     </div>
                     <div class="form-controls">
                         <div class="checkbox">
@@ -105,6 +108,9 @@
                         <textarea disabled id="resultTooltipText" placeholder="Tooltip"></textarea>
                         <textarea disabled id="resultStylesText" placeholder="CSS styles"></textarea>
                     </div>
+                    <div>
+                        <input disabled type="text" id="resultOnclickInput" placeholder="Onclick JS">
+                    </div>
                     <div class="buttons">
                         <a href="ItemSlot.html">How to use it?</a>
                         <button type="button" id="getJsonButton">Get JSON</button>
@@ -112,7 +118,7 @@
                     </div>
                 </form>
             </div>
-            <div style="display: flex; flex-direction: column; align-items: center; gap: 20px; height: fit-content; min-height: 564px; overflow: hidden; margin: 10px 0">
+            <div style="display: flex; flex-direction: column; align-items: center; gap: 20px; height: calc(100% - 20px); overflow: hidden; margin: 10px 0">
                 <div style="width: calc(100% - 22px); padding: 10px; background-color: #ddd; border: 1px solid gray; border-radius: 10px;" id="items">
                     <p>&#X25bc; <u>Slots</u></p>
                 </div>
@@ -124,7 +130,6 @@
     </main>
     <script src="static/js/main.js"></script>
     <script src="static/js/minecraft/ItemSlot.js" localassets></script>
-    <script src="static/js/minecraft/Tooltip.js" localassets></script>
     <script>
         (function () {
             // Utility: read file to data URL
@@ -154,6 +159,7 @@
             const durabilityInputItem = document.getElementById("durabilityInput");
             const tooltipInputItem = document.getElementById("tooltipText");
             const stylesInputItem = document.getElementById("stylesText");
+            const onclickInputItem = document.getElementById("onclickInput");
 
             const resultCheck = document.getElementById("resultCheck");
             const resultLargeCheck = document.getElementById("resultLargeCheck");
@@ -165,6 +171,7 @@
             const durabilityInputResult = document.getElementById("resultDurabilityInput");
             const tooltipInputResult = document.getElementById("resultTooltipText");
             const stylesInputResult = document.getElementById("resultStylesText");
+            const onclickInputResult = document.getElementById("resultOnclickInput");
             
             const addEditItemLabel = document.querySelector("label[for='urlInput']");
             const addButton = document.getElementById("addButton");
@@ -187,6 +194,7 @@
                             durabilityInputItem.disabled = event.target.checked;
                             tooltipInputItem.disabled = event.target.checked;
                             stylesInputItem.disabled = event.target.checked;
+                            onclickInputItem.disabled = event.target.checked;
                             break;
                         case "resultCheck":
                             resultLargeCheck.disabled = !event.target.checked;
@@ -198,6 +206,7 @@
                             durabilityInputResult.disabled = !event.target.checked;
                             tooltipInputResult.disabled = !event.target.checked;
                             stylesInputResult.disabled = !event.target.checked;
+                            onclickInputResult.disabled = !event.target.checked;
                             break;
                     }
                 }
@@ -214,6 +223,7 @@
                 const durabilityInput = isResult ? durabilityInputResult : durabilityInputItem;
                 const tooltipInput = isResult ? tooltipInputResult : tooltipInputItem;
                 const stylesInput = isResult ? stylesInputResult : stylesInputItem;
+                const onclickInput = isResult ? onclickInputResult : onclickInputItem;
 
                 // if inputs are unexpectedly missing, resolve to null to avoid throwing
                 if (!urlInput || !fileInput || !countInput || !durabilityInput || !tooltipInput) {
@@ -235,6 +245,8 @@
                         if (durVal !== "" && !isNaN(durVal)) item.durability = parseFloat(durVal);
                         const stylesVal = stylesInput.value?.trim();
                         if (stylesVal) item.style = stylesVal;
+                        const onclickVal = onclickInput.value?.trim();
+                        if (onclickVal) item.onclick = onclickVal;
                         if (isResult && resultLargeCheck.checked) item.large = true;
                         return item;
                     });
@@ -248,6 +260,8 @@
                     if (durVal !== "" && !isNaN(durVal)) item.durability = parseFloat(durVal);
                     const stylesVal = stylesInput.value?.trim();
                     if (stylesVal) item.style = stylesVal;
+                    const onclickVal = onclickInput.value?.trim();
+                    if (onclickVal) item.onclick = onclickVal;
                     if (isResult && resultLargeCheck.checked) item.large = true;
                     return Promise.resolve(item);
                 }
@@ -280,6 +294,10 @@
                     stylesInputItem.value = "";
                     stylesInputItem.disabled = false;
                 }
+                if (onclickInputItem) {
+                    onclickInputItem.value = "";
+                    onclickInputItem.disabled = false;
+                }
                 editingIndex = -1;
                 addButton.innerText = "Add";
                 addEditItemLabel.innerText = "Add item";
@@ -301,6 +319,7 @@
                     li.style.alignItems = "center";
                     li.style.gap = "0.5em";
                     li.style.padding = "0.25em 0";
+                    li.style.width = "100%";
 
                     const preview = document.createElement("div");
                     preview.style.width = "40px";
@@ -336,7 +355,7 @@
                     title.style.fontSize = "0.9em";
                     title.style.fontWeight = "600";
                     title.style.flex = "1";
-                    title.style.maxWidth = "317px";
+                    title.style.maxWidth = "200px";
                     title.style.overflow = "hidden";
                     title.style.textOverflow = "ellipsis";
                     title.innerText = it === null ? "" : (it.image || "No item image");
@@ -346,6 +365,8 @@
                     const parts = [];
                     if (it && it.count) parts.push(`x${it.count}`);
                     if (it && (typeof it.durability !== "undefined")) parts.push(`Durability: ${it.durability}`);
+                    if (it && it.style) parts.push(`Styled`);
+                    if (it && it.onclick) parts.push(`Clickable`);
                     meta.innerText = parts.join(" • ");
                     desc.appendChild(title);
                     desc.appendChild(meta);
@@ -438,6 +459,10 @@
                         stylesInputItem.value = "";
                         stylesInputItem.disabled = true;
                     }
+                    if (onclickInputItem) {
+                        onclickInputItem.value = "";
+                        onclickInputItem.disabled = true;
+                    }
                     if (emptyCheck) emptyCheck.checked = true;
                 } else {
                     if (urlInputItem) urlInputItem.value = it.image && !it.image.startsWith("data:") ? it.image : "";
@@ -446,6 +471,7 @@
                     if (durabilityInputItem) durabilityInputItem.value = (typeof it.durability !== "undefined") ? it.durability : "";
                     if (tooltipInputItem) tooltipInputItem.value = it.tooltip || "";
                     if (stylesInputItem) stylesInputItem.value = it.style || "";
+                    if (onclickInputItem) onclickInputItem.value = it.onclick || "";
                     if (emptyCheck) emptyCheck.checked = false;
                 }
 

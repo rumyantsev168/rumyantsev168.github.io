@@ -26,7 +26,7 @@
             <hr>
         </header>
         
-        <h2>1. Introduction</h2>
+        <h2 id="Introduction">1. Introduction</h2>
         <p>
             The <code><a href="static/js/minecraft/ItemSlot.js">ItemSlot.js</a></code> script contains definitions for two custom HTML elements: 
             <ul>
@@ -36,7 +36,7 @@
             To use them, simply include the JavaScript file in a document using the <code class="language-html">&lt;script&gt;</code> tag.
         </p>
 
-        <h2>2. Usage</h2>
+        <h2 id="Usage">2. Usage</h2>
         <h3 style="margin-top: 10px">1) <code class="language-html">&lt;item-slot&gt;</code></h3>
         <p>
             This element is used to display a single Minecraft inventory slot. It can be placed anywhere on the page and will automatically update on any attribute change.<br>
@@ -58,18 +58,20 @@
     "durability": Number,
     "tooltip": String,
     "image": String,
-    "style": String
+    "style": String,
+    "onclick": String
 }</code>
             Each property corresponds to an attribute.
             The <code>image</code> property must be either a URL or a base64 encoded image.
-            The <code>style</code> property is optional and defines CSS styling for the <code class="language-html">&lt;item-slot&gt;</code> element.<br>
+            The <code>style</code> property is optional and defines CSS styling for the <code class="language-html">&lt;item-slot&gt;</code> element.
+            The <code>onclick</code> property is also optional and sets the JS <code>onclick</code> handler for the <code class="language-html">&lt;item-slot&gt;</code> element.<br>
             An empty JSON object (<code class="language-json">{}</code>) produces an empty slot.
         </p>
         <p>
             <a href="mctooltip.html">This page</a> can help you create a correct <code>tooltip</code> property/attribute value.
         </p>
         <p>
-            <b>Examples:</b><br>
+            <b id="examples">Examples:</b><br>
             <item-slot item="https://minecraft.wiki/images/Invicon_Enchanted_Golden_Apple.gif" count="999" tooltip="&bEnchanted Golden Apple"></item-slot>
             <item-slot tooltip="Air" count="&infin;"></item-slot>
             <item-slot item="https://minecraft.wiki/images/Uncraftable_Splash_Potion_JE2.png" tooltip="&oop ahh splash potion &r(#0438)\n&9Haste potion.potency.127 (8:00)\nStrength potion.potency.127 (8:00)\nRegeneration potion.potency.127 (8:00)\nResistance potion.potency.127 (8:00)\nFire Resistance potion.potency.127 (8:00)\nWater Breathing potion.potency.127 (8:00)\nNight Vision potion.potency.127 (8:00)\nHealth Boost potion.potency.127 (8:00)\nAbsorption potion.potency.127 (8:00)\nSaturation potion.potency.127 (8:00)\n\n&5When Applied:\n&9 +1280 Attack Speed\n +384 Attack Damage\n +512 Max Health\n&o&5Extremely OP\n&r&8minecraft:splash_potion\nNBT: 4 tag(s)" durability="10"></item-slot>
@@ -118,7 +120,7 @@
         </p>
             
 
-        <h2>3. Testing</h2>
+        <h2 id="Testing">3. Testing</h2>
         <p>
             <a href="mcinventory.html">This page</a> fully demonstrates the use of <code class="language-html">&lt;item-slot-grid&gt;</code> element, so go test it out! ;)
         </p>

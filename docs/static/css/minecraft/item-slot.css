@@ -29,6 +29,7 @@ item-slot, item-slot-grid {
     font-family: Minecraft;
     font-size: 16px;
     line-height: 1.1em;
+    cursor: default;
 }
 
 /* Item Slot */
@@ -40,7 +41,6 @@ item-slot, item-slot-grid {
     width: 2em;
     height: 2em;
     image-rendering: pixelated;
-    cursor: default;
     text-align: center;
     box-sizing: content-box;
 }

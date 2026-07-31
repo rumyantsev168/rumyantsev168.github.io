@@ -137,7 +137,8 @@ class ItemSlot extends HTMLElement {
             itemCount,
             itemTooltip,
             itemDurability,
-            itemStyles;
+            itemStyles,
+            itemOnclick;
 
         const dataUrl = this.getAttribute("json");
         await fetch(dataUrl)
@@ -149,6 +150,7 @@ class ItemSlot extends HTMLElement {
             itemTooltip = data.tooltip;
             itemDurability = data.durability;
             itemStyles = data.style;
+            itemOnclick = data.onclick;
         }).catch(err => {
             isLarge = this.hasAttribute("large");
             itemSrc = this.getAttribute("item");
@@ -238,8 +240,13 @@ class ItemSlot extends HTMLElement {
             this.setAttribute("style", itemStyles);
         }
 
+        if (itemOnclick) {
+            this.setAttribute("onclick", itemOnclick);
+        }
+
         const hoverOverlay = document.createElement("div");
         hoverOverlay.className = "item-slot-hover-overlay";
+        hoverOverlay.style.cursor = itemOnclick ? "pointer" : "default";
         itemSlot.appendChild(hoverOverlay);
 
         this.appendChild(itemSlot);
