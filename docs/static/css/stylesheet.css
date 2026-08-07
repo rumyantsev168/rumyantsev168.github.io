@@ -96,6 +96,12 @@ footer {
     height: 14px;
 }
 
+input[type="file"],
+input[type="range"],
+input[type="checkbox"] {
+    cursor: pointer;
+}
+
 .form textarea {
     width: calc(100% - 6px);
     height: calc(100% - 6px);

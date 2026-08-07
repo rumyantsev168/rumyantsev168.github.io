@@ -342,9 +342,11 @@ class ItemSlotGrid extends HTMLElement {
                     const item = row[j];
                     let itemSlotEl;
                     if (item) {
-                        const itemDataUrl = URL.createObjectURL(new Blob([JSON.stringify(item)], { type: "application/json" }));
+                        const itemDataBlob = new Blob([JSON.stringify(item)], { type: "application/json" });
+                        const itemDataUrl = URL.createObjectURL(itemDataBlob);
                         itemSlotEl = document.createElement("item-slot");
                         itemSlotEl.setAttribute("json", itemDataUrl);
+                        setTimeout(() => { URL.revokeObjectURL(itemDataBlob) }, 1000);
                     } else {
                         itemSlotEl = document.createElement("div");
                         itemSlotEl.style.width = "2.2em";
@@ -363,9 +365,11 @@ class ItemSlotGrid extends HTMLElement {
             grid.appendChild(rowsFrag);
 
             if (result) {
-                const itemDataUrl = URL.createObjectURL(new Blob([JSON.stringify(result)], { type: "application/json" }));
+                const itemDataBlob = new Blob([JSON.stringify(result)], { type: "application/json" });
+                const itemDataUrl = URL.createObjectURL(itemDataBlob);
                 const itemSlotEl = document.createElement("item-slot");
                 itemSlotEl.setAttribute("json", itemDataUrl);
+                setTimeout(() => { URL.revokeObjectURL(itemDataBlob) }, 1000);
                 const arrow = document.createElement("div");
                 arrow.className = isError ? "item-slot-crafting-arrow-no" :
                                             "item-slot-crafting-arrow-yes";

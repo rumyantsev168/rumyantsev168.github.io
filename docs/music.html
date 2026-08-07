@@ -7,31 +7,185 @@
     <link rel="icon" href="static/icons/Music.png">
     <link rel="stylesheet" href="static/css/stylesheet.css">
     <script async data-goatcounter="https://rumyantsev168.goatcounter.com/count" src="//gc.zgo.at/count.js"></script>
+    <style>
+        #audio {
+            width: 100%;
+        }
+    </style>
     <title>Music Player</title>
 </head>
 <body>
-    <main style="max-width: 300px">
+    <main style="max-width: 500px">
         <header>
             <h1>Music Player</h1>
             <hr size="1px">
         </header>
-        <div style="display: flex; flex-direction: column; gap: 10px;">
-            <div style="display: flex; gap: 5px;">
-                <input type="url" required id="music-url" placeholder="domain.com/song.mp3" style="flex-grow: 1">
-                <button onclick="fetchMusic()">Play</button>
+        <form class="form" id="form">
+            <div>
+                <label for="urlInput">Audio file</label>
+                <div style="display: flex; justify-content: space-between; gap: 5px;">
+                    <input type="url" id="urlInput" placeholder="Enter URL">
+                    <span>or</span>
+                    <button type="button" id="clearButton">Clear</button>
+                    <input type="file" accept="audio/*" id="fileInput">
+                </div>
             </div>
-            <audio id="music-display" controls src=""></audio>
-        </div>
+            <div class="form-controls">
+                <div class="checkbox" style="gap: 10px">
+                    <label for="muffleSlider">Muffled</label>
+                    <input type="range" id="muffleSlider" min="0" max="100" value="50">
+                    <small id="sliderReadout">50%</small>
+                </div>
+                <div id="buttons">
+                    <button type="submit">Apply</button>
+                </div>
+            </div>
+        </form>
+        <audio id="audio" controls src=""></audio>
     </main>
     <script src="static/js/main.js"></script>
     <script>
-        const musicURL = document.getElementById("music-url");
-        const musicDisplay = document.getElementById("music-display");
-        function fetchMusic() {
-            if (musicURL) {
-                musicDisplay.setAttribute("src", "https://"+musicURL.value);
-            };
-        };
+        (function () {
+            const form = document.getElementById("form");
+            const urlInput = document.getElementById("urlInput");
+            const fileInput = document.getElementById("fileInput");
+            const clearButton = document.getElementById("clearButton");
+            const muffleSlider = document.getElementById("muffleSlider");
+            const sliderReadout = document.getElementById("sliderReadout");
+            const audio = document.getElementById("audio");
+
+            let audioCtx = null;
+            let sourceNode = null;
+            let filterNode = null;
+            let currentObjectURL = null;
+
+            const MIN_CUTOFF = 300;
+            const MAX_CUTOFF = 22050;
+
+            audio.crossOrigin = "anonymous";
+
+            function ensureAudioGraph() {
+                if (audioCtx) return;
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                sourceNode = audioCtx.createMediaElementSource(audio);
+
+                filterNode = audioCtx.createBiquadFilter();
+                filterNode.type = "lowpass";
+
+                const initialFreq = intensityToFrequency(muffleSlider.value);
+                filterNode.frequency.value = initialFreq;
+
+                sourceNode.connect(filterNode);
+                filterNode.connect(audioCtx.destination);
+            }
+
+            function intensityToFrequency(intensity) {
+                const t = Math.max(0, Math.min(100, parseFloat(intensity))) / 100;
+                const ratio = MAX_CUTOFF / MIN_CUTOFF;
+                const freq = MIN_CUTOFF * Math.pow(ratio, 1 - t);
+                return Math.max(MIN_CUTOFF, Math.min(MAX_CUTOFF, freq));
+            }
+
+            function formatHz(hz) {
+                if (hz >= 1000) {
+                    return (hz / 1000).toFixed(2).replace(/\.00$/, "") + " kHz";
+                }
+                return Math.round(hz) + " Hz";
+            }
+
+            function updateSliderReadout() {
+                const pct = Math.round(muffleSlider.value);
+                const freq = intensityToFrequency(muffleSlider.value);
+                sliderReadout.textContent = `${pct}%`/* (${formatHz(freq)})*/;
+            }
+
+            function setMuffled() {
+                ensureAudioGraph();
+                let targetFreq = intensityToFrequency(muffleSlider.value);
+                if (filterNode && filterNode.frequency && filterNode.frequency.setTargetAtTime && audioCtx) {
+                    filterNode.frequency.setTargetAtTime(targetFreq, audioCtx.currentTime, 0.01);
+                } else if (filterNode && filterNode.frequency) {
+                    filterNode.frequency.value = targetFreq;
+                }
+                updateSliderReadout();
+            }
+
+            updateSliderReadout();
+
+            muffleSlider.addEventListener("input", function () {
+                updateSliderReadout();
+                if (filterNode) {
+                    setMuffled();
+                }
+            });
+
+            fileInput.addEventListener("change", function () {
+                const file = this.files && this.files[0];
+                if (!file) return;
+
+                if (currentObjectURL) {
+                    URL.revokeObjectURL(currentObjectURL);
+                    currentObjectURL = null;
+                }
+
+                currentObjectURL = URL.createObjectURL(file);
+                audio.src = currentObjectURL;
+                audio.load();
+            });
+
+            clearButton.addEventListener("click", function () {
+                urlInput.value = "";
+                fileInput.value = "";
+
+                if (currentObjectURL) {
+                    URL.revokeObjectURL(currentObjectURL);
+                    currentObjectURL = null;
+                }
+
+                audio.pause();
+                audio.removeAttribute("src");
+                audio.load();
+
+                muffleSlider.value = 50;
+                updateSliderReadout();
+                if (filterNode) setMuffled(false);
+            });
+
+            form.addEventListener("submit", function (e) {
+                e.preventDefault();
+
+                const file = fileInput.files && fileInput.files[0];
+
+                if (file) {
+                    if (!currentObjectURL) {
+                        currentObjectURL = URL.createObjectURL(file);
+                        audio.src = currentObjectURL;
+                    }
+                } else if (urlInput.value.trim()) {
+                    let url = urlInput.value.trim();
+                    if (!/^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(url)) {
+                        url = "https://" + url;
+                    }
+
+                    if (currentObjectURL) {
+                        URL.revokeObjectURL(currentObjectURL);
+                        currentObjectURL = null;
+                    }
+
+                    audio.src = url;
+                } else {
+                    return;
+                }
+
+                ensureAudioGraph();
+                if (audioCtx && audioCtx.state === "suspended" && audioCtx.resume) {
+                    audioCtx.resume().catch(() => {});
+                }
+
+                setMuffled();
+                audio.play().catch(() => {});
+            });
+        })();
     </script>
     <noscript>
         <div class="warning">
