@@ -11,6 +11,23 @@
         #audio {
             width: 100%;
         }
+        .sliders > div {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            height: 25px;
+        }
+        .sliders > div > label {
+            width: 50px;
+        }
+        .sliders > div > input[type="range"] {
+            flex: 1;
+        }
+        .sliders > div > small {
+            text-align: right;
+            color: #333;
+            width: 100px;
+        }
     </style>
     <title>Music Player</title>
 </head>
@@ -20,6 +37,10 @@
             <h1>Music Player</h1>
             <hr size="1px">
         </header>
+        <p class="text-center">
+            This is a simple music player! Click "Apply" to hear the changes.<br>
+            <i>Changing reverb may be laggy at high values.</i>
+        </p>
         <form class="form" id="form">
             <div>
                 <label for="urlInput">Audio file</label>
@@ -30,15 +51,27 @@
                     <input type="file" accept="audio/*" id="fileInput">
                 </div>
             </div>
-            <div class="form-controls">
-                <div class="checkbox" style="gap: 10px">
-                    <label for="muffleSlider">Muffled</label>
-                    <input type="range" id="muffleSlider" min="0" max="100" value="50">
-                    <small id="sliderReadout">50%</small>
+
+            <div class="sliders">
+                <div>
+                    <label for="muffleSlider">Muffle</label>
+                    <input type="range" id="muffleSlider" min="0" max="100" value="0" aria-label="Muffle intensity">
+                    <small class="slider-readout" id="muffleReadout">22.05 kHz</small>
                 </div>
-                <div id="buttons">
-                    <button type="submit">Apply</button>
+                <div>
+                    <label for="echoSlider">Echo</label>
+                    <input type="range" id="echoSlider" min="0" max="100" value="0" aria-label="Echo intensity">
+                    <small class="slider-readout" id="echoReadout">30 ms / fb 0.15</small>
                 </div>
+                <div>
+                    <label for="reverbSlider">Reverb</label>
+                    <input type="range" id="reverbSlider" min="0" max="100" value="0" aria-label="Reverb intensity">
+                    <small class="slider-readout" id="reverbReadout">0.20 s</small>
+                </div>
+            </div>
+            <div class="buttons">
+                <button disabled type="button" id="downloadButton">Download</button>
+                <button type="submit">Apply</button>
             </div>
         </form>
         <audio id="audio" controls src=""></audio>
@@ -50,13 +83,33 @@
             const urlInput = document.getElementById("urlInput");
             const fileInput = document.getElementById("fileInput");
             const clearButton = document.getElementById("clearButton");
+            const downloadButton = document.getElementById("downloadButton");
+
             const muffleSlider = document.getElementById("muffleSlider");
-            const sliderReadout = document.getElementById("sliderReadout");
+            const muffleReadout = document.getElementById("muffleReadout");
+
+            const echoSlider = document.getElementById("echoSlider");
+            const echoReadout = document.getElementById("echoReadout");
+
+            const reverbSlider = document.getElementById("reverbSlider");
+            const reverbReadout = document.getElementById("reverbReadout");
+
             const audio = document.getElementById("audio");
 
             let audioCtx = null;
             let sourceNode = null;
+
             let filterNode = null;
+            let dryGain = null;
+            let masterGain = null;
+
+            let delayNode = null;
+            let feedbackGain = null;
+            let echoWetGain = null;
+
+            let convolver = null;
+            let reverbWetGain = null;
+
             let currentObjectURL = null;
 
             const MIN_CUTOFF = 300;
@@ -67,16 +120,47 @@
             function ensureAudioGraph() {
                 if (audioCtx) return;
                 audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
                 sourceNode = audioCtx.createMediaElementSource(audio);
 
                 filterNode = audioCtx.createBiquadFilter();
                 filterNode.type = "lowpass";
+                filterNode.frequency.value = intensityToFrequency(muffleSlider.value);
 
-                const initialFreq = intensityToFrequency(muffleSlider.value);
-                filterNode.frequency.value = initialFreq;
+                dryGain = audioCtx.createGain();
+                masterGain = audioCtx.createGain();
+                masterGain.gain.value = 1.0;
+
+                delayNode = audioCtx.createDelay(2.0); // allow up to 2s
+                feedbackGain = audioCtx.createGain();
+                echoWetGain = audioCtx.createGain();
+
+                convolver = audioCtx.createConvolver();
+                reverbWetGain = audioCtx.createGain();
+
+                echoWetGain.gain.value = 0;
+                feedbackGain.gain.value = 0;
+                reverbWetGain.gain.value = 0;
 
                 sourceNode.connect(filterNode);
-                filterNode.connect(audioCtx.destination);
+
+                filterNode.connect(dryGain);
+                dryGain.connect(masterGain);
+
+                filterNode.connect(delayNode);
+                delayNode.connect(echoWetGain);
+                echoWetGain.connect(masterGain);
+
+                delayNode.connect(feedbackGain);
+                feedbackGain.connect(delayNode);
+
+                filterNode.connect(convolver);
+                convolver.connect(reverbWetGain);
+                reverbWetGain.connect(masterGain);
+
+                masterGain.connect(audioCtx.destination);
+
+                updateConvolverImpulse(0.2);
             }
 
             function intensityToFrequency(intensity) {
@@ -93,30 +177,136 @@
                 return Math.round(hz) + " Hz";
             }
 
-            function updateSliderReadout() {
+            function updateMuffleReadout() {
                 const pct = Math.round(muffleSlider.value);
                 const freq = intensityToFrequency(muffleSlider.value);
-                sliderReadout.textContent = `${pct}%`/* (${formatHz(freq)})*/;
+                muffleReadout.textContent = `${formatHz(freq)}`;
             }
 
-            function setMuffled() {
+            function updateEchoReadout() {
+                const pct = Math.round(echoSlider.value);
+                const {delayMs, fb} = echoParamsFromSlider(echoSlider.value);
+                echoReadout.textContent = `${Math.round(delayMs)} ms / fb ${fb.toFixed(2)}`;
+            }
+
+            function updateReverbReadout() {
+                const pct = Math.round(reverbSlider.value);
+                const decay = reverbDecayFromSlider(reverbSlider.value);
+                reverbReadout.textContent = `${decay.toFixed(2)} s`;
+            }
+
+            function echoParamsFromSlider(value) {
+                const t = Math.max(0, Math.min(100, parseFloat(value))) / 100;
+                const delayMs = 30 + t * 700; // 30 ms .. 730 ms
+                const delaySec = delayMs / 1000;
+                const fb = Math.min(0.95, 0.15 + t * 0.75); // feedback 0.15 .. 0.9
+                const wet = Math.min(0.95, t * 0.8); // wet mix 0 .. 0.8
+                return { delaySec, delayMs, fb, wet };
+            }
+
+            function reverbDecayFromSlider(value) {
+                const t = Math.max(0, Math.min(100, parseFloat(value))) / 100;
+                // decay between 0.2s and 4.0s
+                return 0.2 + t * 3.8;
+            }
+
+            function createImpulseResponse(decay, durationSeconds = null) {
+                // durationSeconds defaults to decay * 2 for a sensible IR length
+                const sampleRate = audioCtx.sampleRate;
+                const dur = durationSeconds || Math.max(0.5, decay * 2);
+                const length = Math.floor(sampleRate * dur);
+                const impulse = audioCtx.createBuffer(2, length, sampleRate);
+
+                for (let channel = 0; channel < 2; channel++) {
+                    const channelData = impulse.getChannelData(channel);
+                    for (let i = 0; i < length; i++) {
+                        // decay curve: exponential
+                        const n = i / length;
+                        channelData[i] = (Math.random() * 2 - 1) * Math.pow(1 - n, decay);
+                    }
+                }
+                return impulse;
+            }
+
+            function updateConvolverImpulse(decaySeconds) {
+                if (!audioCtx || !convolver) return;
+                const ir = createImpulseResponse(decaySeconds);
+                convolver.buffer = ir;
+            }
+
+            function applyMuffle() {
                 ensureAudioGraph();
-                let targetFreq = intensityToFrequency(muffleSlider.value);
+                const targetFreq = intensityToFrequency(muffleSlider.value);
                 if (filterNode && filterNode.frequency && filterNode.frequency.setTargetAtTime && audioCtx) {
                     filterNode.frequency.setTargetAtTime(targetFreq, audioCtx.currentTime, 0.01);
                 } else if (filterNode && filterNode.frequency) {
                     filterNode.frequency.value = targetFreq;
                 }
-                updateSliderReadout();
+                updateMuffleReadout();
             }
 
-            updateSliderReadout();
+            function applyEcho() {
+                ensureAudioGraph();
+                const { delaySec, delayMs, fb, wet } = echoParamsFromSlider(echoSlider.value);
+
+                if (delayNode) {
+                    if (typeof delayNode.delayTime.setTargetAtTime === "function") {
+                        delayNode.delayTime.setTargetAtTime(delaySec, audioCtx.currentTime, 0.01);
+                    } else {
+                        delayNode.delayTime.value = delaySec;
+                    }
+                }
+                if (feedbackGain) {
+                    if (typeof feedbackGain.gain.setTargetAtTime === "function") {
+                        feedbackGain.gain.setTargetAtTime(fb, audioCtx.currentTime, 0.01);
+                    } else {
+                        feedbackGain.gain.value = fb;
+                    }
+                }
+                if (echoWetGain) {
+                    if (typeof echoWetGain.gain.setTargetAtTime === "function") {
+                        echoWetGain.gain.setTargetAtTime(wet, audioCtx.currentTime, 0.01);
+                    } else {
+                        echoWetGain.gain.value = wet;
+                    }
+                }
+                updateEchoReadout();
+            }
+
+            function applyReverb() {
+                ensureAudioGraph();
+                const decay = reverbDecayFromSlider(reverbSlider.value);
+                const wet = Math.min(0.95, (reverbSlider.value / 100) * 0.8);
+
+                updateConvolverImpulse(decay);
+
+                if (reverbWetGain) {
+                    if (typeof reverbWetGain.gain.setTargetAtTime === "function") {
+                        reverbWetGain.gain.setTargetAtTime(wet, audioCtx.currentTime, 0.01);
+                    } else {
+                        reverbWetGain.gain.value = wet;
+                    }
+                }
+                updateReverbReadout();
+            }
+
+            updateMuffleReadout();
+            updateEchoReadout();
+            updateReverbReadout();
 
             muffleSlider.addEventListener("input", function () {
-                updateSliderReadout();
-                if (filterNode) {
-                    setMuffled();
-                }
+                updateMuffleReadout();
+                if (filterNode) applyMuffle();
+            });
+
+            echoSlider.addEventListener("input", function () {
+                updateEchoReadout();
+                if (delayNode) applyEcho();
+            });
+
+            reverbSlider.addEventListener("input", function () {
+                updateReverbReadout();
+                if (convolver) applyReverb();
             });
 
             fileInput.addEventListener("change", function () {
@@ -147,8 +337,18 @@
                 audio.load();
 
                 muffleSlider.value = 50;
-                updateSliderReadout();
-                if (filterNode) setMuffled(false);
+                echoSlider.value = 0;
+                reverbSlider.value = 0;
+
+                updateMuffleReadout();
+                updateEchoReadout();
+                updateReverbReadout();
+
+                if (audioCtx) {
+                    applyMuffle();
+                    applyEcho();
+                    applyReverb();
+                }
             });
 
             form.addEventListener("submit", function (e) {
@@ -182,7 +382,10 @@
                     audioCtx.resume().catch(() => {});
                 }
 
-                setMuffled();
+                applyMuffle();
+                applyEcho();
+                applyReverb();
+
                 audio.play().catch(() => {});
             });
         })();

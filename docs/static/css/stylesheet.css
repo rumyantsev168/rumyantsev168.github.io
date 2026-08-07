@@ -77,7 +77,8 @@ footer {
     width: 100%;
 }
 
-.form input, textarea {
+.form input,
+.form textarea {
     margin: 0px;
     width: calc(100% - 8px);
     resize: none;
@@ -96,9 +97,10 @@ footer {
     height: 14px;
 }
 
-input[type="file"],
-input[type="range"],
-input[type="checkbox"] {
+.form input[type="file"],
+.form input[type="range"],
+.form input[type="checkbox"] {
+    width: 100%;
     cursor: pointer;
 }
 
