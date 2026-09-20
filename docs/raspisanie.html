@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body {
+            font-family: "Times New Roman", "Times New Roman SmallCaps", serif;
+            background: #fff;
+            max-width: 900px;
+            margin: 2.5em auto;
+            padding: 1.25em;
+            line-height: 1.5;
+            font-size: 16px;
+        }
+        main {
+            display: flex;
+            flex-direction: column;
+            gap: 1em;
+        }
+        h1 {
+            text-align: center;
+            font-family: "Times New Roman SmallCaps";
+            font-size: 2.5em;
+            font-weight: bold;
+            margin-bottom: 0.25em;
+            letter-spacing: 0.125em;
+        }
+        .subhead {
+            text-align: center;
+            font-size: 1.25em;
+            font-weight: normal;
+            margin-top: 0;
+            padding-bottom: 0.75em;
+        }
+        .day {
+            font-size: initial;
+            font-weight: initial;
+            font-style: initial;
+            padding: 0.375em;
+        }
+        .dayname {
+            display: inline-block;
+            font-size: 1.25em;
+            font-weight: bold;
+            margin-bottom: 0.25em;
+        }
+        .entry {
+            margin-left: 0.375em;
+            margin-bottom: 0.5em;
+        }
+        .time {
+            display: inline-block;
+            font-weight: bold;
+            width: 5.875em;
+        }
+        .subject {
+            font-weight: bold;
+        }
+        .detail {
+            font-weight: normal;
+            font-style: italic;
+            font-size: 1em;
+            color: #222;
+            margin-left: 6.25em;
+        }
+        .note {
+            color: darkgreen;
+        }
+
+        @media (max-width:480px)  {
+            body {
+                font-size: 10px;
+            }
+        }
+    </style>
+    <title>Расписание 126 группы</title>
+</head>
+<body>
+    <header>
+        <h1>РАСПИСАНИЕ ЗАНЯТИЙ</h1>
+        <div class="subhead">
+            126 ГРУППЫ 1 КУРСА<br>
+            МЕХАНИКО-МАТЕМАТИЧЕСКИЙ ФАКУЛЬТЕТ МГУ
+        </div>
+    </header>
+
+    <hr size="2" color="black" width="100%">
+
+    <main>
+        <div class="day" id="day-1">
+            <span class="dayname">ПОНЕДЕЛЬНИК</span><br>
+            <div class="entry">
+                <span class="time">9:00 - 10:35</span> 
+                <span class="subject">Аналитическая геометрия</span>
+                <span class="teacher">Якивчик А.Н.</span><br>
+                <span class="detail">лекция, аудитория 1610</span>
+            </div>
+            <div class="entry">
+                <span class="time">10:45 - 12:20</span> 
+                <span class="subject">Аналитическая геометрия</span> 
+                <span class="teacher">Славина Н.С.</span><br>
+                <span class="detail">семинар, аудитория 1226а</span>
+            </div>
+            <div class="entry">
+                <span class="time">13:15 - 14:50</span> 
+                <span class="subject">Алгебра</span> 
+                <span class="teacher">Маркова О.В.</span><br>
+                <span class="detail">лекция, аудитория 1624</span>
+            </div>
+        </div>
+
+        <div class="day" id="day-2">
+            <span class="dayname">ВТОРНИК</span><br>
+            <div class="entry">
+                <span class="time">10:45 - 12:20</span> 
+                <span class="subject">Математический анализ</span> 
+                <span class="teacher">Пухов С.С.</span><br>
+                <span class="detail">семинар, аудитория 1226а</span>
+            </div>
+            <div class="entry">
+                <span class="time">13:15 - 14:50</span> 
+                <span class="subject">Математический анализ</span> 
+                <span class="teacher">Шерстюков В.Б.</span><br>
+                <span class="detail">лекция, аудитория 1610</span>
+            </div>
+            <div class="entry" id="algebra-tue">
+                <span class="time">15:00 - 16:35</span> 
+                <span class="subject">Алгебра</span>
+                <span class="teacher">...</span><br>
+                <span class="detail">...</span>
+            </div>
+            <div class="entry">
+                <span class="time">16:45 - 18:20</span> 
+                <span class="subject">Физическое воспитание</span>
+            </div>
+        </div>
+
+        <div class="day" id="day-3">
+            <span class="dayname">СРЕДА</span><br>
+            <div class="entry">
+                <span class="subject">День самостоятельной работы</span>
+            </div>
+            <div class="entry">
+                <span class="time">15:00 - 18:20</span> 
+                <span class="subject">Межфакультетские курсы</span>
+            </div>
+        </div>
+
+        <div class="day" id="day-4">
+            <span class="dayname">ЧЕТВЕРГ</span><br>
+            <div class="entry">
+                <span class="time">9:00 - 10:35</span> 
+                <span class="subject">Физика</span> 
+                <span class="teacher">Чичигина О.А.</span><br>
+                <span class="detail">лекция, Южная Физическая Аудитория</span>
+            </div>
+            <div class="entry">
+                <span class="time">10:45 - 12:20</span> 
+                <span class="subject">Аналитическая геометрия</span> 
+                <span class="teacher">Славина Н.С.</span><br>
+                <span class="detail">семинар, аудитория 1213</span>
+            </div>
+            <div class="entry">
+                <span class="time">13:15 - 14:50</span> 
+                <span class="subject">Аналитическая геометрия</span> 
+                <span class="teacher">Якивчик А.Н.</span><br>
+                <span class="detail">лекция, аудитория 1408</span>
+            </div>
+        </div>
+
+        <div class="day" id="day-5">
+            <span class="dayname">ПЯТНИЦА</span><br>
+            <div class="entry">
+                <span class="time">9:00 - 10:35</span> 
+                <span class="subject">Работа на ЭВМ</span> 
+                <span class="teacher">Пентус А.Е.</span><br>
+                <span class="detail">семинар, аудитория 445</span>
+            </div>
+            <div class="entry">
+                <span class="time">10:45 - 12:20</span> 
+                <span class="subject">Математический анализ</span> 
+                <span class="teacher">Шерстюков В.Б.</span><br>
+                <span class="detail">лекция, аудитория 1408</span>
+            </div>
+            <div class="entry">
+                <span class="time">13:15 - 14:50</span> 
+                <span class="subject">Математический анализ</span> 
+                <span class="teacher">Пухов С.С.</span><br>
+                <span class="detail">семинар, аудитория 1226а</span>
+            </div>
+            <div class="entry">
+                <span class="time">15:00 - 16:35</span> 
+                <span class="subject">Физическое воспитание</span>
+            </div>
+        </div>
+
+        <div class="day" id="day-6">
+            <span class="dayname">СУББОТА</span><br>
+            <div class="entry" id="cs-sat">
+                <span class="time">9:00 - 10:35</span> 
+                <span class="subject">Работа на ЭВМ</span> 
+                <span class="teacher">Пентус А.Е.</span><br>
+                <span class="detail">семинар, аудитория 446</span>
+            </div>
+            <div class="entry">
+                <span class="time">10:45 - 12:20</span> 
+                <span class="subject">Алгебра</span> 
+                <span class="teacher">Панкратьев А.Е.</span><br>
+                <span class="detail">семинар, аудитория 410</span>
+            </div>
+            <div class="entry">
+                <span class="time">13:15 - 14:50</span> 
+                <span class="subject">Физика</span> 
+                <span class="teacher">Сидоров-Бирюков Д.А.</span><br>
+                <span class="detail">семинар, аудитория 410</span>
+            </div>
+        </div>
+
+        <div class="day" id="day-0">
+            <span class="dayname">ВОСКРЕСЕНЬЕ</span>
+            <div class="entry">
+                <span class="subject">Нет занятий</span>
+            </div>
+        </div>
+    </main>
+</body>
+<script>
+    const date = new Date();
+    const dayOfWeek = date.getDay();
+    const dayOfMonth = date.getDate();
+    const firstOfMonth = new Date(date.getFullYear(), date.getMonth(), 1);
+    const firstDayIndex = (firstOfMonth.getDay() + 6) % 7;
+    const numOfWeek = Math.floor((dayOfMonth + firstDayIndex - 1) / 7) + 1;
+
+    const algebraTuesday = document.getElementById("algebra-tue");
+    const compSciSaturday = document.getElementById("cs-sat");
+    if (numOfWeek % 2 == 0) {
+        algebraTuesday.querySelector(".teacher").innerText = "Панкратьев А.Е.";
+        algebraTuesday.querySelector(".detail").innerText = "семинар, аудитория 1604";
+    } else {
+        algebraTuesday.querySelector(".teacher").innerText = "Маркова О.В.";
+        algebraTuesday.querySelector(".detail").innerText = "лекция, аудитория 1610";
+        compSciSaturday.remove();
+    }
+
+    const currDayEl = document.getElementById(`day-${dayOfWeek}`);
+    currDayEl.querySelector(".dayname").style.color = "red";
+    currDayEl.style.border = "0.1em solid red";
+
+    const currTime = date.getHours()*60 + date.getMinutes();
+    if (dayOfWeek != 0) {
+        currDayEl.querySelectorAll(".entry").forEach(el => {
+            const timeEl = el.querySelector(".time");
+            const timeStrings = timeEl.innerText.split(" - ");
+            const timeStartStringSplit = timeStrings[0].split(":");
+            const timeEndStringSplit = timeStrings[1].split(":");
+            const timeStart = parseInt(timeStartStringSplit[0])*60 + parseInt(timeStartStringSplit[1]);
+            const timeEnd = parseInt(timeEndStringSplit[0])*60 + parseInt(timeEndStringSplit[1]);
+            if (timeStart <= currTime && currTime <= timeEnd) {
+                const note = document.createElement("span");
+                note.className = "note";
+                note.innerText = " - идёт сейчас";
+                el.querySelector(".teacher").after(note);
+            }
+        });
+    }
+</script>
+</html>
+<!-- @btemirrovv @rumyantsev168 -->

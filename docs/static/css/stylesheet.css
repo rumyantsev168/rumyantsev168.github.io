@@ -98,8 +98,7 @@ footer {
 }
 
 .form input[type="file"],
-.form input[type="range"],
-.form input[type="checkbox"] {
+.form input[type="range"] {
     width: 100%;
     cursor: pointer;
 }
