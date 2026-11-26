@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0">
+    <meta name="description" content="Some C programs written by me.">
+    <link rel="icon" href="static/icons/Page.png">
+    <link rel="stylesheet" href="static/css/stylesheet.css">
+    <style>
+        #c-program-list li {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            margin: 8px 0;
+            height: 1.5em;
+        }
+
+        #c-program-list {
+            margin: 5px auto;
+            padding: 0;
+            width: 300px;
+        }
+
+        #c-program-list li:hover .download-link {
+            display: block;
+        }
+        
+        #c-program-list .download-link {
+            display: none;
+            padding: 3px 8px;
+            border: 1px solid gray;
+            border-radius: 3px;
+            background: #f4f4f4;
+            color: inherit;
+            white-space: nowrap;
+            text-decoration: none;
+        }
+
+        #c-program-list .download-link:hover {
+            background: #e0e0e0;
+        }
+    </style>
+    <script async data-goatcounter="https://rumyantsev168.goatcounter.com/count" src="//gc.zgo.at/count.js"></script>
+    <title>C programs</title>
+</head>
+<body>
+    <main style="max-width: 700px;">
+        <header>
+            <h1>C programs</h1>
+            <hr size="1px">
+        </header>
+        <p>
+            Here are some C programs that I have written. You can click on the program name to view the code,
+            or click on the "Download" button to download the code file. Download all programs at once by clicking the "Download all" link below.
+        </p>
+        <p class="text-center"><small class="a" onclick="downloadAll()">Download all</small></p>
+        <ul id="c-program-list"></ul>
+        <p>
+            Each program takes input from <span style="font-family: monospace;">stdin</span> and outputs to <span style="font-family: monospace;">stdout</span>. 
+            You can run them in a terminal or command prompt. If you are using Windows, you may need to install a C compiler like MinGW to compile and run the programs.
+        </p>
+    </main>
+    <script src="static/js/main.js"></script>
+    <script>
+        const cPrograms = {
+            "determinant.c": "Calculate the determinant of a square matrix.",
+            "factor.c": "Find the factors of a given number.",
+            "fraction.c": "Perform operations on fractions.",
+            "gcd.c": "Calculate the greatest common divisor of two numbers.",
+            "input_loop.c": "Demonstrate a simple input loop.",
+            "matrix_multiplication.c": "Multiply two matrices.",
+            "number_reverse.c": "Reverse the digits of a number.",
+            "permutation.c": "Calculate the sign of a permutation.",
+            "primes.c": "Display first N prime numbers.",
+            "variable_arguments.c": "Demonstrate the use of variable arguments in functions using stdarg.h."
+        };
+
+        async function downloadAll() {
+            try {
+                const files = await Promise.all(Object.keys(cPrograms).map(async filename => {
+                    const response = await fetch(`static/c/${filename}`);
+                    if (!response.ok) {
+                        throw new Error(`Could not load ${filename} (${response.status}).`);
+                    }
+
+                    return {
+                        name: filename,
+                        data: new Uint8Array(await response.arrayBuffer())
+                    };
+                }));
+
+                const archive = createZip(files);
+                const downloadUrl = URL.createObjectURL(archive);
+                const downloadLink = document.createElement("a");
+                downloadLink.href = downloadUrl;
+                downloadLink.download = "c_programs.zip";
+                document.body.appendChild(downloadLink);
+                downloadLink.click();
+                downloadLink.remove();
+                setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+            } catch (error) {
+                console.error("Failed to create C programs archive: ", error);
+                alert(`Unable to download all C programs. ${error.message}`);
+            }
+        }
+
+        function createZip(files) {
+            const encoder = new TextEncoder();
+            const chunks = [];
+            const centralDirectory = [];
+            const crcTable = new Uint32Array(256);
+
+            for (let i = 0; i < crcTable.length; i++) {
+                let value = i;
+                for (let bit = 0; bit < 8; bit++) {
+                    value = value & 1 ? 0xedb88320 ^ (value >>> 1) : value >>> 1;
+                }
+                crcTable[i] = value >>> 0;
+            }
+
+            function crc32(data) {
+                let crc = 0xffffffff;
+                for (const byte of data) {
+                    crc = crcTable[(crc ^ byte) & 0xff] ^ (crc >>> 8);
+                }
+                return (crc ^ 0xffffffff) >>> 0;
+            }
+
+            function writeDosDateTime(view, date, timeOffset, dateOffset) {
+                const year = Math.min(2107, Math.max(1980, date.getFullYear()));
+                view.setUint16(timeOffset, (date.getHours() << 11) | (date.getMinutes() << 5) | (date.getSeconds() >> 1), true);
+                view.setUint16(dateOffset, ((year - 1980) << 9) | ((date.getMonth() + 1) << 5) | date.getDate(), true);
+            }
+
+            let localOffset = 0;
+            const timestamp = new Date();
+
+            for (const file of files) {
+                const name = encoder.encode(file.name);
+                const checksum = crc32(file.data);
+                const localHeader = new Uint8Array(30 + name.length);
+                const localView = new DataView(localHeader.buffer);
+
+                localView.setUint32(0, 0x04034b50, true);
+                localView.setUint16(4, 20, true);
+                localView.setUint16(6, 0x0800, true);
+                localView.setUint16(8, 0, true);
+                writeDosDateTime(localView, timestamp, 10, 12);
+                localView.setUint32(14, checksum, true);
+                localView.setUint32(18, file.data.length, true);
+                localView.setUint32(22, file.data.length, true);
+                localView.setUint16(26, name.length, true);
+                localHeader.set(name, 30);
+                chunks.push(localHeader, file.data);
+
+                const centralHeader = new Uint8Array(46 + name.length);
+                const centralView = new DataView(centralHeader.buffer);
+                centralView.setUint32(0, 0x02014b50, true);
+                centralView.setUint16(4, 20, true);
+                centralView.setUint16(6, 20, true);
+                centralView.setUint16(8, 0x0800, true);
+                centralView.setUint16(10, 0, true);
+                writeDosDateTime(centralView, timestamp, 12, 14);
+                centralView.setUint32(16, checksum, true);
+                centralView.setUint32(20, file.data.length, true);
+                centralView.setUint32(24, file.data.length, true);
+                centralView.setUint16(28, name.length, true);
+                centralView.setUint32(42, localOffset, true);
+                centralHeader.set(name, 46);
+                centralDirectory.push(centralHeader);
+
+                localOffset += localHeader.length + file.data.length;
+            }
+
+            const centralSize = centralDirectory.reduce((size, header) => size + header.length, 0);
+            const endRecord = new Uint8Array(22);
+            const endView = new DataView(endRecord.buffer);
+            endView.setUint32(0, 0x06054b50, true);
+            endView.setUint16(8, files.length, true);
+            endView.setUint16(10, files.length, true);
+            endView.setUint32(12, centralSize, true);
+            endView.setUint32(16, localOffset, true);
+
+            return new Blob([...chunks, ...centralDirectory, endRecord], { type: "application/zip" });
+        }
+
+        const cProgramList = document.getElementById("c-program-list");
+
+        for (const [filename, tooltip] of Object.entries(cPrograms)) {
+            const filePath = `static/c/${filename}`;
+            const item = document.createElement("li");
+            const fileLink = document.createElement("a");
+            const downloadLink = document.createElement("a");
+
+            fileLink.href = filePath;
+            fileLink.target = "_blank";
+            fileLink.rel = "noopener noreferrer";
+            fileLink.textContent = filename.replace(/\.c$/, "").replaceAll("_", " ");
+            fileLink.title = tooltip;
+
+            downloadLink.href = filePath;
+            downloadLink.download = filename;
+            downloadLink.className = "download-link";
+            downloadLink.textContent = "Download";
+            downloadLink.title = tooltip;
+
+            item.append(fileLink, downloadLink);
+            cProgramList.appendChild(item);
+        }
+    </script>
+    <noscript>
+        <div class="warning">
+            <img src="static/icons/Warning.png" height="20">
+            <p>
+                Sorry, but this website won't work properly with JavaScript disabled. Please <a href="https://www.enable-javascript.com" target="_blank">enable</a> it.
+            </p>
+        </div>
+    </noscript>
+</body>
+</html>
