@@ -7,6 +7,25 @@
     <link rel="icon" href="static/icons/Page.png">
     <link rel="stylesheet" href="static/css/stylesheet.css">
     <style>
+        #c-program-list ul {
+            margin: 5px 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        #c-program-list details {
+            margin: 8px 0;
+        }
+
+        #c-program-list summary {
+            margin-left: -1em;
+            cursor: pointer;
+        }
+
+        #c-program-list details > ul {
+            margin-left: 1em;
+        }
+
         #c-program-list li {
             display: flex;
             align-items: center;
@@ -18,8 +37,7 @@
 
         #c-program-list {
             margin: 5px auto;
-            padding: 0;
-            width: 300px;
+            width: 600px;
         }
 
         #c-program-list li:hover .download-link {
@@ -28,7 +46,7 @@
         
         #c-program-list .download-link {
             display: none;
-            padding: 3px 8px;
+            padding: 3px 5px;
             border: 1px solid gray;
             border-radius: 3px;
             background: #f4f4f4;
@@ -55,7 +73,7 @@
             or click on the "Download" button to download the code file. Download all programs at once by clicking the "Download all" link below.
         </p>
         <p class="text-center"><small class="a" onclick="downloadAll()">Download all</small></p>
-        <ul id="c-program-list"></ul>
+        <div id="c-program-list"></div>
         <p>
             Each program takes input from <span style="font-family: monospace;">stdin</span> and outputs to <span style="font-family: monospace;">stdout</span>. 
             You can run them in a terminal or command prompt. If you are using Windows, you may need to install a C compiler like MinGW to compile and run the programs.
@@ -65,16 +83,42 @@
     <script>
         const cPrograms = {
             "determinant.c": "Calculate the determinant of a square matrix.",
-            "factor.c": "Find the factors of a given number.",
-            "fraction.c": "Perform operations on fractions.",
+            "factor.c": "Find the prime factors of a given number.",
+            "fraction.c": "Calculate the period of a given fraction M/N.",
             "gcd.c": "Calculate the greatest common divisor of two numbers.",
             "input_loop.c": "Demonstrate a simple input loop.",
             "matrix_multiplication.c": "Multiply two matrices.",
             "number_reverse.c": "Reverse the digits of a number.",
             "permutation.c": "Calculate the sign of a permutation.",
             "primes.c": "Display first N prime numbers.",
-            "variable_arguments.c": "Demonstrate the use of variable arguments in functions using stdarg.h."
+            "variable_arguments.c": "Showcase the use of variable arguments in functions using stdarg."
         };
+
+        const cProgramFolders = {
+            "Matrix operations": [
+                "determinant.c",
+                "matrix_multiplication.c"
+            ],
+            "Number theory": [
+                "factor.c",
+                "gcd.c",
+                "primes.c"
+            ],
+            "Miscellaneous": [
+                "fraction.c",
+                "input_loop.c",
+                "number_reverse.c",
+                "permutation.c",
+                "variable_arguments.c"
+            ]
+        };
+
+        const cProgramFolderByFilename = new Map();
+        for (const [folderName, filenames] of Object.entries(cProgramFolders)) {
+            for (const filename of filenames) {
+                cProgramFolderByFilename.set(filename, folderName);
+            }
+        }
 
         async function downloadAll() {
             try {
@@ -84,8 +128,9 @@
                         throw new Error(`Could not load ${filename} (${response.status}).`);
                     }
 
+                    const folderName = cProgramFolderByFilename.get(filename);
                     return {
-                        name: filename,
+                        name: folderName ? `${folderName}/${filename}` : filename,
                         data: new Uint8Array(await response.arrayBuffer())
                     };
                 }));
@@ -187,7 +232,8 @@
 
         const cProgramList = document.getElementById("c-program-list");
 
-        for (const [filename, tooltip] of Object.entries(cPrograms)) {
+        function createProgramItem(filename) {
+            const tooltip = cPrograms[filename];
             const filePath = `static/c/${filename}`;
             const item = document.createElement("li");
             const fileLink = document.createElement("a");
@@ -196,8 +242,7 @@
             fileLink.href = filePath;
             fileLink.target = "_blank";
             fileLink.rel = "noopener noreferrer";
-            fileLink.textContent = filename.replace(/\.c$/, "").replaceAll("_", " ");
-            fileLink.title = tooltip;
+            fileLink.textContent = tooltip;
 
             downloadLink.href = filePath;
             downloadLink.download = filename;
@@ -206,8 +251,34 @@
             downloadLink.title = tooltip;
 
             item.append(fileLink, downloadLink);
-            cProgramList.appendChild(item);
+            return item;
         }
+
+        const folderedPrograms = new Set();
+        for (const [folderName, filenames] of Object.entries(cProgramFolders)) {
+            const folder = document.createElement("details");
+            const summary = document.createElement("summary");
+            const folderList = document.createElement("ul");
+
+            summary.textContent = folderName;
+            folder.open = true;
+            folder.append(summary, folderList);
+
+            for (const filename of filenames) {
+                folderedPrograms.add(filename);
+                folderList.appendChild(createProgramItem(filename));
+            }
+
+            cProgramList.appendChild(folder);
+        }
+
+        const otherPrograms = document.createElement("ul");
+        for (const filename of Object.keys(cPrograms)) {
+            if (!folderedPrograms.has(filename)) {
+                otherPrograms.appendChild(createProgramItem(filename));
+            }
+        }
+        cProgramList.appendChild(otherPrograms);
     </script>
     <noscript>
         <div class="warning">

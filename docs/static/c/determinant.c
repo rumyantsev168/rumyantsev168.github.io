@@ -34,7 +34,7 @@ int main(void) {
     return 0;
 }
 
-int det(int matrix**, int n) {
+int det(int** matrix, int n) {
     int** minor;
     int mj, sign, d = 0;
     if (n == 1) {

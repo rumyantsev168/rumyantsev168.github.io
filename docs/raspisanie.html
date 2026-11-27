@@ -50,9 +50,11 @@
             margin-bottom: 0.5em;
         }
         .time {
-            display: inline-block;
+            display: inline-flex;
+            align-items: baseline;
+            gap: 0.35em;
             font-weight: bold;
-            width: 5.875em;
+            min-width: 5.875em;
         }
         .subject {
             font-weight: bold;
@@ -64,13 +66,27 @@
             color: #222;
             margin-left: 6.25em;
         }
+        .entry.current-entry .time {
+            display: flex;
+        }
+        .entry.current-entry .detail {
+            margin-left: 0;
+        }
         .note {
             color: darkgreen;
+            font-weight: normal;
         }
 
         @media (max-width:480px)  {
             body {
                 font-size: 10px;
+            }
+            .time {
+                display: flex;
+                min-width: 0;
+            }
+            .detail {
+                margin-left: 0;
             }
         }
     </style>
@@ -252,6 +268,8 @@
     if (dayOfWeek != 0) {
         currDayEl.querySelectorAll(".entry").forEach(el => {
             const timeEl = el.querySelector(".time");
+            if (!timeEl) return;
+
             const timeStrings = timeEl.innerText.split(" - ");
             const timeStartStringSplit = timeStrings[0].split(":");
             const timeEndStringSplit = timeStrings[1].split(":");
@@ -260,8 +278,9 @@
             if (timeStart <= currTime && currTime <= timeEnd) {
                 const note = document.createElement("span");
                 note.className = "note";
-                note.innerText = " - идёт сейчас";
-                el.querySelector(".teacher").after(note);
+                note.innerText = "- идёт сейчас";
+                el.classList.add("current-entry");
+                timeEl.append(note);
             }
         });
     }

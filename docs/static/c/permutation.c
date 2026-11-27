@@ -6,6 +6,7 @@ int get_inver(int[], int);
 
 int main(void) {
     int n; int* p;
+    int inversions;
     printf("enter n: ");
     if (scanf("%d", &n) != 1) {
         printf("must enter an integer!\n");
@@ -23,11 +24,17 @@ int main(void) {
             return -1;
         }
     }
-    if (!check(p, n)) {
-        printf("that's not a permutation\n");
-        return -1;
+    switch (check(p, n)) {
+        case 0:     printf("that's not a permutation!\n");
+                    free(p);
+                    return -1;
+        case -1:    printf("memory error!\n");
+                    free(p);
+                    return -1;
     }
-    printf("%s\n", (get_inver(p, n) % 2 == 0 ? "even" : "odd"));
+    inversions = get_inver(p, n);
+    printf("%d inversions\n", inversions);
+    printf("this permutation is %s\n", (inversions % 2 == 0 ? "even" : "odd"));
     free(p);
     return 0;
 }
@@ -36,7 +43,7 @@ int check(int p[], int n) {
     int* temp = calloc(n, sizeof(int));
     if (!temp) {
         printf("memory error!\n");
-        exit(-1);
+        return -1;
     }
     for (int i = 0; i < n; i++) {
         if (p[i] < 1 || p[i] > n) return 0;
