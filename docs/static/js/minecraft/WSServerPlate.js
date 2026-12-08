@@ -65,7 +65,7 @@ class WSServerPlate extends HTMLElement {
     static assetsLoaded = false;
     static loadingPromises = [];
     static get observedAttributes() {
-        return ["address", "displayname"];
+        return ["address", "display-name"];
     }
 
     static defaultIcon = "https://rumyantsev168.github.io/static/minecraft/server.png";
@@ -83,6 +83,8 @@ class WSServerPlate extends HTMLElement {
         super();
         this._rendered = false;
         this.isLoading = false;
+        this._socket = null;
+        this._connectionTimeout = null;
     }
 
     connectedCallback() {
@@ -139,7 +141,7 @@ class WSServerPlate extends HTMLElement {
         if (this._rendered || this.isLoading) return;
 
         const address = (this.getAttribute("address") || "").trim();
-        const displayName = this.getAttribute("displayname");
+        const displayName = this.getAttribute("display-name");
 
         const server = document.createElement("div");
         server.className = "ws-server-plate-server";
@@ -167,7 +169,7 @@ class WSServerPlate extends HTMLElement {
         server.append(icon, nameMotd, status, count, players);
 
         if (!address) {
-            console.warn("Address is or unset for a <ws-server-plate> element!");
+            console.warn("Address is unset for a <ws-server-plate> element!");
             status.src = WSServerPlate.failureStatus;
             if (displayName) {
                 name.replaceChildren(makeColors([displayName]));
@@ -206,6 +208,7 @@ class WSServerPlate extends HTMLElement {
             this._rendered = true;
             return;
         }
+        this._socket = ws;
         
         ws.onopen = () => {
             console.log("Connected to", address);
@@ -214,48 +217,79 @@ class WSServerPlate extends HTMLElement {
         };
         var dataReceived = false;
         var iconReceived = false;
-        ws.onmessage = (event) => {
+        var failed = false;
+        const failConnection = (message, error) => {
+            if (failed || dataReceived || this._socket !== ws) return;
+            failed = true;
+            this.isLoading = false;
+            clearTimeout(this._connectionTimeout);
+            this._connectionTimeout = null;
+            if (error) console.error("WebSocket error!", error);
+            status.src = WSServerPlate.failureStatus;
+            name.innerText = "Failed to connect!";
+            motd.replaceChildren(makeColors([`&7${message}`, `&8${address}`]));
+            count.innerText = "";
+            players.style.display = "none";
+            players.innerHTML = "";
+        };
+        ws.onmessage = async (event) => {
+            if (this._socket !== ws) return;
             if (!dataReceived) {
-                const pingTime = Date.now() - startTime;
-                console.log(pingTime);
-                let data = JSON.parse(event.data);
-                console.log("Received JSON data:", data);
-                if (0 <= pingTime && pingTime <= 150) {
-                    status.src = WSServerPlate.successStatusList[4];
-                } else if (150 < pingTime && pingTime <= 300) {
-                    status.src = WSServerPlate.successStatusList[3];
-                } else if (300 < pingTime && pingTime <= 600) {
-                    status.src = WSServerPlate.successStatusList[2];
-                } else if (600 < pingTime && pingTime <= 1000) {
-                    status.src = WSServerPlate.successStatusList[1];
-                } else if (pingTime > 1000) {
-                    status.src = WSServerPlate.successStatusList[0];
+                try {
+                    const data = JSON.parse(event.data);
+                    if (!data || !data.data || !Array.isArray(data.data.motd) || !Array.isArray(data.data.players)) {
+                        throw new Error("Invalid server response");
+                    }
+                    const pingTime = Date.now() - startTime;
+                    console.log(pingTime);
+                    console.log("Received JSON data:", data);
+                    if (0 <= pingTime && pingTime <= 150) {
+                        status.src = WSServerPlate.successStatusList[4];
+                    } else if (150 < pingTime && pingTime <= 300) {
+                        status.src = WSServerPlate.successStatusList[3];
+                    } else if (300 < pingTime && pingTime <= 600) {
+                        status.src = WSServerPlate.successStatusList[2];
+                    } else if (600 < pingTime && pingTime <= 1000) {
+                        status.src = WSServerPlate.successStatusList[1];
+                    } else if (pingTime > 1000) {
+                        status.src = WSServerPlate.successStatusList[0];
+                    }
+                    if (displayName) {
+                        name.replaceChildren(makeColors([displayName]));
+                    } else {
+                        name.replaceChildren(makeColors([data.name || "Minecraft Server"]));
+                    }
+                    if (data.data.motd.join("\n").includes("\n")) {
+                        motd.replaceChildren(makeColors(data.data.motd));
+                    } else {
+                        motd.replaceChildren(makeColors([data.data.motd.join(), `&8${address}`]))
+                    }
+                    count.innerText = `${data.data.online}/${data.data.max}`;
+                    if (data.data.players.length > 0) {
+                        players.style.display = "";
+                        players.replaceChildren(makeColors(data.data.players));
+                    } else if (data.data.online > 0) {
+                        players.style.display = "";
+                        players.replaceChildren(makeColors(["&7&oNo player data"]))
+                    } else {
+                        players.style.display = "none";
+                        players.innerHTML = "";
+                    }
+                    dataReceived = true;
+                    this.isLoading = false;
+                    clearTimeout(this._connectionTimeout);
+                    this._connectionTimeout = null;
+                } catch (err) {
+                    failConnection("The server returned invalid data", err);
                 }
-                if (displayName) {
-                    name.replaceChildren(makeColors([displayName]));
-                } else {
-                    name.replaceChildren(makeColors([data.name]));
-                }
-                if (data.data.motd.join("\n").includes("\n")) {
-                    motd.replaceChildren(makeColors(data.data.motd));
-                } else {
-                    motd.replaceChildren(makeColors([data.data.motd.join(), `&8${address}`]))
-                }
-                count.innerText = `${data.data.online}/${data.data.max}`;
-                if (data.data.players.length > 0) {
-                    players.style.display = "";
-                    players.replaceChildren(makeColors(data.data.players));
-                } else if (data.data.online > 0) {
-                    players.style.display = "";
-                    players.replaceChildren(makeColors(["&7&oNo player data"]))
-                } else {
-                    players.style.display = "none";
-                    players.innerHTML = "";
-                }
-                dataReceived = true;
             } else if (!iconReceived) {
-                const blob = event.data;
-                blob.arrayBuffer().then(buffer => {
+                if (!(event.data instanceof Blob) && !(event.data instanceof ArrayBuffer)) {
+                    iconReceived = true;
+                    return;
+                }
+                const buffer = event.data instanceof Blob ? await event.data.arrayBuffer() : event.data;
+                if (this._socket !== ws) return;
+                {
                     const view = new Uint8Array(buffer);
                     const possibleSizes = [64, 128, 256, 512];
                     for (const size of possibleSizes) {
@@ -265,28 +299,27 @@ class WSServerPlate extends HTMLElement {
                             break;
                         }
                     }
-                });
+                }
                 iconReceived = true;
-                this.isLoading = false;
                 ws.close();
             };
         };
-        ws.onerror = (err) => {
-            this.isLoading = false;
-            console.error("WebSocket error!", err);
-            status.src = WSServerPlate.failureStatus;
-            name.innerText = "Failed to connect!";
-            motd.replaceChildren(makeColors(["&7This server is offline or doesn't exist", `&8${address}`]));
-            count.innerText = "";
-            players.style.display = "none";
-            players.innerHTML = "";
+        ws.onerror = (event) => {
+            failConnection("This server is offline or doesn't exist", event);
         };
         ws.onclose = () => {
             console.log("Connection to", address, "closed");
+            if (!dataReceived) {
+                failConnection("The connection closed before the server responded");
+            }
         };
 
         this.appendChild(server);
         this._rendered = true;
+        this._connectionTimeout = setTimeout(() => {
+            failConnection("The server did not respond in time");
+            ws.close();
+        }, 10000);
         return;
     }
     
@@ -310,10 +343,22 @@ class WSServerPlate extends HTMLElement {
                 }
                 break;
             case "address":
+                this._stopConnection();
                 this.innerHTML = "";
                 this._rendered = false;
                 this.render();
                 break;
+        }
+    }
+
+    _stopConnection() {
+        clearTimeout(this._connectionTimeout);
+        this._connectionTimeout = null;
+        const socket = this._socket;
+        this._socket = null;
+        this.isLoading = false;
+        if (socket && socket.readyState < WebSocket.CLOSING) {
+            socket.close();
         }
     }
 }

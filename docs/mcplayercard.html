@@ -137,15 +137,15 @@
             if (skinFileInput.files.length > 0) {
                 const file = skinFileInput.files[0];
                 currentSkinBlobUrl = URL.createObjectURL(file);
-                playerDisplay.setAttribute("skinsrc", currentSkinBlobUrl);
+                playerDisplay.setAttribute("skin-src", currentSkinBlobUrl);
             } else {
-                playerDisplay.removeAttribute("skinsrc");
+                playerDisplay.removeAttribute("skin-src");
             }
 
             if (overlayChk.checked) {
-                playerDisplay.setAttribute("nooverlay", "");
+                playerDisplay.setAttribute("no-overlay", "");
             } else {
-                playerDisplay.removeAttribute("nooverlay");
+                playerDisplay.removeAttribute("no-overlay");
             }
 
             playerDisplay.setAttribute("username", usernameInput.value);

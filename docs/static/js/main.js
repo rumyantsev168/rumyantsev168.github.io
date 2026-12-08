@@ -9,13 +9,19 @@ if (file !== "index.html" && file !== "") {
 };
 
 // Add page view counter (using GoatCounter)
-const pageHeader = document.querySelector("header h1");
-const viewsCount = document.createElement("span");
-viewsCount.className = "views-counter";
-fetch(`https://rumyantsev168.goatcounter.com/counter/${encodeURIComponent(location.pathname)}.json`)
-.then(res => res.json())
-.then(data => {
-    viewsCount.innerText = `This page has been viewed ${data.count} times!`;
-    viewsCount.title = "Stats by goatcounter.com!"
-    pageHeader.after(viewsCount);
-})
+fetch("static/data/server_properties.json")
+.then(obj => obj.json())
+.then(res => {
+    if (res.addViewCount) {
+        const pageHeader = document.querySelector("header h1");
+        const viewsCount = document.createElement("span");
+        viewsCount.className = "views-counter";
+        fetch(`https://rumyantsev168.goatcounter.com/counter/${encodeURIComponent(location.pathname)}.json`)
+        .then(res => res.json())
+        .then(data => {
+            viewsCount.innerText = `This page has been viewed ${data.count} times!`;
+            viewsCount.title = "Stats by goatcounter.com!"
+            pageHeader.after(viewsCount);
+        });
+    }
+}).catch(err);

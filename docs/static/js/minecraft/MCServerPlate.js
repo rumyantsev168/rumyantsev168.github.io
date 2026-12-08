@@ -27,7 +27,7 @@ class MCServerPlate extends HTMLElement {
     static assetsLoaded = false;
     static loadingPromises = [];
     static get observedAttributes() {
-        return ["address", "displayname"];
+        return ["address", "display-name"];
     }
 
     static defaultIcon = "https://rumyantsev168.github.io/static/minecraft/server.png";
@@ -95,7 +95,7 @@ class MCServerPlate extends HTMLElement {
         if (this._rendered || this.isLoading) return;
 
         const address = (this.getAttribute("address") || "").trim();
-        const displayName = this.getAttribute("displayname");
+        const displayName = this.getAttribute("display-name");
 
         const server = document.createElement("div");
         server.className = "mc-server-plate-server";

@@ -372,7 +372,7 @@ class PlayerDisplay extends HTMLElement {
     static assetsLoaded = false;
     static loadingPromises = [];
     static get observedAttributes() {
-        return ["skinsrc", "username", "displayname", "nooverlay", "nodisplayname"];
+        return ["skin-src", "username", "display-name", "no-overlay", "no-displayname"];
     }
 
     constructor() {
@@ -441,7 +441,7 @@ class PlayerDisplay extends HTMLElement {
         this._nameEl = playerName;
 
         let skinSrc, userName, displayName;
-        skinSrc = (this.getAttribute("skinsrc") || "").trim();
+        skinSrc = (this.getAttribute("skin-src") || "").trim();
         if (!skinSrc) {
             userName = (this.getAttribute("username") || "").trim();
             if (!userName) {
@@ -450,9 +450,9 @@ class PlayerDisplay extends HTMLElement {
             }
             skinSrc = `https://visage.surgeplay.com/skin/${userName}`;
         }
-        displayName = this.getAttribute("displayname");
+        displayName = this.getAttribute("display-name");
         if (!displayName) {
-            playerName.innerText = (userName && !this.hasAttribute("nodisplayname")) ? userName : "";
+            playerName.innerText = (userName && !this.hasAttribute("no-displayname")) ? userName : "";
         } else {
             playerName.replaceChildren(displayName.replaceAll("&k", "").replaceColorCodes());
         }
@@ -462,7 +462,7 @@ class PlayerDisplay extends HTMLElement {
 
         this._pendingImage = true;
         skinImg.onload = () => {
-            const avatarCanvas = renderAvatar(skinImg, !this.hasAttribute("nooverlay"));
+            const avatarCanvas = renderAvatar(skinImg, !this.hasAttribute("no-overlay"));
             avatarCanvas.className = "player-display-avatar-canvas";
             mainContainer.appendChild(playerName);
             mainContainer.appendChild(avatarCanvas);
