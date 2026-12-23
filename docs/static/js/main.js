@@ -9,7 +9,7 @@ if (file !== "index.html" && file !== "") {
 };
 
 // Add page view counter (using GoatCounter)
-fetch("static/data/server_properties.json")
+fetch("static/data/site_properties.json")
 .then(obj => obj.json())
 .then(res => {
     if (res.addViewCount) {
@@ -24,4 +24,4 @@ fetch("static/data/server_properties.json")
             pageHeader.after(viewsCount);
         });
     }
-}).catch(err);
+}).catch(err => {});

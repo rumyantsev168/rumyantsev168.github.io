@@ -80,7 +80,7 @@
                     <li><a href="departures.html">Departures Board</a></li>
                 </ul>
                 <div style="flex: 1; display: flex; align-items: center; justify-content: center;">
-                    <player-display username="Notch" no-overlay></player-display>
+                    <player-display id="player-display" username="Steve" no-overlay></player-display>
                 </div>
             </div>
         </div>
@@ -109,9 +109,11 @@
         .then(res => {
             document.getElementById("version").setAttribute("src", `https://img.shields.io/badge/version-${res.version}-green`);
             document.getElementById("version").setAttribute("alt", `v${res.version}`);
-        }).catch(err);
+            document.getElementById("player-display").setAttribute("username", res.minecraftUsername);
+        }).catch(err => {});
 
-        // Update the clock
+        // Update the clock 
+        /*
         const timeH1 = document.getElementById("time-h1");
         const timeH2 = document.getElementById("time-h2");
         const timeM1 = document.getElementById("time-m1");
@@ -129,7 +131,7 @@
             timeM2.setAttribute("char", minutes[1]);
             timeS1.setAttribute("char", seconds[0]);
             timeS2.setAttribute("char", seconds[1]);
-        }, 1000);
+        }, 1000); */
     </script>
     <noscript>
         <div class="warning">

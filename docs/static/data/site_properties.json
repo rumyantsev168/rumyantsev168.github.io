@@ -1,4 +1,5 @@
 {
-    "version": "0.8.0",
-    "addViewCount": false
+    "version": "0.8.1",
+    "addViewCount": false,
+    "minecraftUsername": "Steve"
 }

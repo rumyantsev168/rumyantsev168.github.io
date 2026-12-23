@@ -441,7 +441,7 @@ class PlayerDisplay extends HTMLElement {
         this._nameEl = playerName;
 
         let skinSrc, userName, displayName;
-        skinSrc = (this.getAttribute("skin-src") || "").trim();
+        skinSrc = (this.getAttribute("skinsrc") || "").trim();
         if (!skinSrc) {
             userName = (this.getAttribute("username") || "").trim();
             if (!userName) {
@@ -450,7 +450,7 @@ class PlayerDisplay extends HTMLElement {
             }
             skinSrc = `https://visage.surgeplay.com/skin/${userName}`;
         }
-        displayName = this.getAttribute("display-name");
+        displayName = this.getAttribute("displayname");
         if (!displayName) {
             playerName.innerText = (userName && !this.hasAttribute("no-displayname")) ? userName : "";
         } else {

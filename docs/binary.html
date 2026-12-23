@@ -3,38 +3,57 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0">
-    <meta name="description" content="Text to binary bytes converter">
+    <meta name="description" content="Convert text between binary, octal, decimal, and hexadecimal.">
     <link rel="icon" href="static/icons/Binary.png">
     <link rel="stylesheet" href="static/css/stylesheet.css">
     <script async data-goatcounter="https://rumyantsev168.goatcounter.com/count" src="//gc.zgo.at/count.js"></script>
-    <title>Text to Binary converter</title>
+    <title>Text and Base Converter</title>
 </head>
 <body>
-    <main style="max-width: 600px">
+    <main style="max-width: 640px">
         <header>
-            <h1>Text to Binary converter</h1>
+            <h1>Text and Base Converter</h1>
             <hr size="1px">
         </header>
+        <p class="text-center">
+            Convert text between binary, octal, decimal, and hexadecimal.<br>
+            Separate character values with spaces when converting to text.<br>
+        </p>
         <form class="form">
-            <!--Encode-->
             <div>
-                <label for="regular-input">Regular text</label>
-                <textarea id="regular-input"></textarea>
+                <label for="input-txt">Input</label>
+                <textarea id="input-txt"></textarea>
                 <div class="buttons">
-                    <button type="button" id="encode-btn">Encode</button>
-                    <button type="button" id="regular-input-clear-btn">Clear</button>
-                    <button type="button" disabled title="Nothing to copy!" id="regular-copy-btn" onclick="copyTextarea('regular-input')">Copy</button>
+                    <span>
+                        <button type="button" id="convert-btn">Convert</button>
+                        <small>from</small>
+                        <select id="mode-from" style="font-family: monospace;" required>
+                            <option value="0" selected>txt</option>
+                            <option value="2">bin</option>
+                            <option value="8">oct</option>
+                            <option value="10">dec</option>
+                            <option value="16">hex</option>
+                        </select>
+                        <small>to</small>
+                        <select id="mode-to" style="font-family: monospace;" required>
+                            <option value="0">txt</option>
+                            <option value="2" selected>bin</option>
+                            <option value="8">oct</option>
+                            <option value="10">dec</option>
+                            <option value="16">hex</option>
+                        </select>
+                    </span>
+                    <button type="button" id="clear-btn">Clear</button>
                 </div>
             </div>
 
             <!--Decode-->
             <div>
-                <label for="encoded-input">Binary bytes</label>
-                <textarea id="encoded-input" style="font-family: monospace;"></textarea>
+                <label for="output-txt">Output</label>
+                <textarea id="output-txt" style="font-family: monospace;"></textarea>
                 <div class="buttons">
-                    <button type="button" id="decode-btn">Decode</button>
-                    <button type="button" id="encoded-input-clear-btn">Clear</button>
-                    <button type="button" disabled title="Nothing to copy!" id="encoded-copy-btn" onclick="copyTextarea('encoded-input')">Copy</button>
+                    <button type="button" disabled title="Nothing to copy!" id="copy-btn">Copy</button>
+                    <button type="button" disabled title="Nothing to save!" id="save-btn">Save</button>
                 </div>
             </div>
         </form>
@@ -42,57 +61,82 @@
     <script src="static/js/main.js"></script>
     <script src="static/js/copy.js"></script>
     <script>
-        const regularText = document.getElementById("regular-input");
-        const encodedText = document.getElementById("encoded-input");
-        const textToBinaryBtn = document.getElementById("encode-btn");
-        const binaryToTextBtn = document.getElementById("decode-btn");
+        const inputText = document.getElementById("input-txt");
+        const outputText = document.getElementById("output-txt");
+        const modeFrom = document.getElementById("mode-from");
+        const modeTo = document.getElementById("mode-to");
+        const copyButton = document.getElementById("copy-btn");
+        const saveButton = document.getElementById("save-btn");
 
-        const copyRegularBtn = document.getElementById("regular-copy-btn");
-        const copyEncodedBtn = document.getElementById("encoded-copy-btn");
-        const clearRegularBtn = document.getElementById("regular-input-clear-btn");
-        const clearEncodedBtn = document.getElementById("encoded-input-clear-btn");
+        function convertText(text, fromBase, toBase) {
+            const codePoints = fromBase === 0
+                ? Array.from(text, character => character.codePointAt(0))
+                : text.trim() === ""
+                    ? []
+                    : text.trim().split(/\s+/).map(value => {
+                        if (!/^[0-9a-z]+$/i.test(value)) {
+                            throw new Error(`Invalid base-${fromBase} value: ${value}`);
+                        }
 
-        function toBinary(text) {
-            return Array.from(text)
-                .map(char => char.charCodeAt(0).toString(2).padStart(8, '0'))
-                .join(' ');
+                        let codePoint = 0;
+                        for (const character of value.toLowerCase()) {
+                            const digit = parseInt(character, 36);
+                            if (digit >= fromBase) {
+                                throw new Error(`Invalid base-${fromBase} value: ${value}`);
+                            }
+                            codePoint = codePoint * fromBase + digit;
+                            if (!Number.isSafeInteger(codePoint)) {
+                                throw new Error(`Value is too large: ${value}`);
+                            }
+                        }
+                        if (codePoint > 0x10FFFF || (codePoint >= 0xD800 && codePoint <= 0xDFFF)) {
+                            throw new Error(`Invalid Unicode code point: ${value}`);
+                        }
+                        return codePoint;
+                    });
+
+            return toBase === 0
+                ? codePoints.map(codePoint => String.fromCodePoint(codePoint)).join("")
+                : codePoints
+                    .map(codePoint => codePoint.toString(toBase).padStart(toBase === 2 ? 8 : 0, "0"))
+                    .join(" ");
         }
 
-        function fromBinary(binaryStr) {
-            return binaryStr.split(' ')
-                .map(byte => String.fromCharCode(parseInt(byte, 2)))
-                .join('');
+        function updateOutputButtons() {
+            const hasOutput = outputText.value.length > 0;
+            copyButton.disabled = !hasOutput;
+            copyButton.title = hasOutput ? "" : "Nothing to copy!";
+            saveButton.disabled = !hasOutput;
+            saveButton.title = hasOutput ? "" : "Nothing to save!";
         }
 
-        clearRegularBtn.addEventListener("click", () => clearField("regular-input", "regular-copy-btn"));
-        clearEncodedBtn.addEventListener("click", () => clearField("encoded-input", "encoded-copy-btn"));
-
-        textToBinaryBtn.addEventListener("click", () => {
-            if (!regularText.value) return;
-            encodedText.value = toBinary(regularText.value);
-            copyEncodedBtn.disabled = false;
-            copyEncodedBtn.title = "";
-        });
-
-        binaryToTextBtn.addEventListener("click", () => {
-            if (!encodedText.value) return;
+        document.getElementById("convert-btn").addEventListener("click", () => {
             try {
-                regularText.value = fromBinary(encodedText.value);
-                copyRegularBtn.disabled = false;
-                copyRegularBtn.title = "";
-            } catch (e) {
-                alert("Invalid binary input! Please enter space-separated 8-bit bytes.");
+                outputText.value = convertText(inputText.value, Number(modeFrom.value), Number(modeTo.value));
+                updateOutputButtons();
+            } catch (error) {
+                alert(error.message);
             }
         });
 
-        function clearField(fieldId, copyBtnId) {
-            const field = document.getElementById(fieldId);
-            const copyBtn = document.getElementById(copyBtnId);
-            field.value = "";
-            copyBtn.disabled = true;
-            copyBtn.title = "Nothing to copy!";
-        }
-    </script>
+        document.getElementById("clear-btn").addEventListener("click", () => {
+            inputText.value = "";
+            outputText.value = "";
+            updateOutputButtons();
+        });
+
+        outputText.addEventListener("input", updateOutputButtons);
+        copyButton.addEventListener("click", () => copyTextarea("output-txt"));
+        saveButton.addEventListener("click", () => {
+            const file = new Blob([outputText.value], { type: "text/plain;charset=utf-8" });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(file);
+            link.download = prompt("Enter a filename to save:", "output.txt") || "output.txt";
+            document.body.append(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+        });
     </script>
     <noscript>
         <div class="warning">

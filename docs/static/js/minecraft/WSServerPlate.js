@@ -141,7 +141,7 @@ class WSServerPlate extends HTMLElement {
         if (this._rendered || this.isLoading) return;
 
         const address = (this.getAttribute("address") || "").trim();
-        const displayName = this.getAttribute("display-name");
+        const displayName = this.getAttribute("displayname");
 
         const server = document.createElement("div");
         server.className = "ws-server-plate-server";

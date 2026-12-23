@@ -24,7 +24,6 @@
         </header>
         <p class="text-center">
             This page can create a custom Minecraft inventory mock-up in HTML! Click "Render" to see your changes.<br>
-            <i>If you edit an item that has your own uploaded image, you'll have to reupload the image.</i>
         </p>
         <div style="display: grid; grid-template-columns: repeat(2, calc(50% - 7.5px)); gap: 15px; width: 100%; height: fit-content">
             <div> 
@@ -112,10 +111,12 @@
                         <input disabled type="text" id="resultOnclickInput" placeholder="Onclick JS">
                     </div>
                     <div class="buttons">
-                        <a href="ItemSlot.html">How to use it?</a>
+                        <a href="ItemSlot.html">How to use the JSON?</a>
                         <button type="button" id="getJsonButton">Get JSON</button>
+                        <button type="button" id="saveImageButton" title="Must render before saving an SVG!" disabled>Get SVG</button>
                         <button type="button" id="renderButton">Render</button>
                     </div>
+                    <small id="saveImageStatus" role="status" aria-live="polite" style="display: block; text-align: right;"></small>
                 </form>
             </div>
             <div style="display: flex; flex-direction: column; align-items: center; gap: 20px; height: calc(100% - 20px); overflow: hidden; margin: 10px 0">
@@ -177,10 +178,13 @@
             const addButton = document.getElementById("addButton");
             const getJsonButton = document.getElementById("getJsonButton");
             const renderButton = document.getElementById("renderButton");
+            const saveImageButton = document.getElementById("saveImageButton");
+            const saveImageStatus = document.getElementById("saveImageStatus");
 
             // State
             let items = [];
             let editingIndex = -1;
+            let editingImageDataUrl = null;
             let continueFlag = false;
 
             form.addEventListener("change", (event) => {
@@ -189,7 +193,7 @@
                         case "emptyCheck":
                             urlInputItem.disabled = event.target.checked;
                             fileInputItem.disabled = event.target.checked;
-                            clearButton.disabled = event.target.checked;
+                            clearButtonItem.disabled = event.target.checked;
                             countInputItem.disabled = event.target.checked;
                             durabilityInputItem.disabled = event.target.checked;
                             tooltipInputItem.disabled = event.target.checked;
@@ -212,8 +216,15 @@
                 }
             });
 
-            clearButton.onclick = () => { fileInput.value = "" }
-            clearButtonResult.onclick = () => { fileInputResult.value = "" }
+            clearButtonItem.addEventListener("click", () => {
+                urlInputItem.value = "";
+                fileInputItem.value = "";
+                editingImageDataUrl = null;
+            });
+            clearButtonResult.addEventListener("click", () => {
+                urlInputResult.value = "";
+                fileInputResult.value = "";
+            });
 
             // Helpers
             function buildItemFromInputs(isResult = false) {
@@ -252,6 +263,7 @@
                     });
                 } else {
                     if (urlVal) item.image = urlVal;
+                    else if (!isResult && editingImageDataUrl) item.image = editingImageDataUrl;
                     const countVal = countInput.value?.trim();
                     if (countVal) item.count = countVal;
                     const tooltipVal = tooltipInput.value?.trim();
@@ -268,7 +280,7 @@
             }
 
             function clearAddInputs() {
-                if (clearButton) clearButton.disabled = false;
+                if (clearButtonItem) clearButtonItem.disabled = false;
                 if (emptyCheck) emptyCheck.checked = false;
                 if (urlInputItem) {
                     urlInputItem.value = "";
@@ -278,6 +290,7 @@
                     fileInputItem.value = "";
                     fileInputItem.disabled = false;
                 }
+                editingImageDataUrl = null;
                 if (countInputItem) {
                     countInputItem.value = "";
                     countInputItem.disabled = false;
@@ -430,11 +443,14 @@
             function onEditItem(index) {
                 const it = items[index];
                 editingIndex = index;
+                editingImageDataUrl = it && typeof it.image === "string" && it.image.startsWith("data:")
+                    ? it.image
+                    : null;
                 addButton.innerText = "Save";
                 addEditItemLabel.innerText = "Edit item";
 
                 if (it === null) {
-                    if (clearButton) clearButton.disabled = true;
+                    if (clearButtonItem) clearButtonItem.disabled = true;
                     if (urlInputItem) {
                         urlInputItem.value = "";
                         urlInputItem.disabled = true;
@@ -525,9 +541,197 @@
                 itemSlotGrid.setAttribute("json", url);
             }
 
+            function waitForEvent(target, eventName, description) {
+                return new Promise((resolve, reject) => {
+                    const timeout = setTimeout(() => {
+                        target.removeEventListener(eventName, onReady);
+                        reject(new Error(`Timed out waiting for ${description}.`));
+                    }, 15000);
+                    const onReady = () => {
+                        clearTimeout(timeout);
+                        resolve();
+                    };
+                    target.addEventListener(eventName, onReady, { once: true });
+                });
+            }
+
+            async function waitForItemSlots(grid) {
+                const itemSlots = Array.from(grid.querySelectorAll("item-slot"));
+                await Promise.all(itemSlots.map(itemSlot =>
+                    itemSlot.querySelector(".item-slot")
+                        ? Promise.resolve()
+                        : waitForEvent(itemSlot, "item-slot-rendered", "inventory slots")
+                ));
+            }
+
             async function onRenderClicked() {
+                saveImageButton.disabled = true;
                 const obj = await buildJsonObject();
+                const gridRendered = waitForEvent(itemSlotGrid, "item-slot-grid-rendered", "inventory");
                 setGridJsonUrlFromObject(obj);
+                await gridRendered;
+                await waitForItemSlots(itemSlotGrid);
+                saveImageButton.disabled = false;
+                saveImageButton.title = "";
+            }
+
+            async function resourceAsDataUrl(url, baseUrl, cache) {
+                const absoluteUrl = new URL(url, baseUrl).href;
+                if (absoluteUrl.startsWith("data:") || absoluteUrl.startsWith("file:")) return absoluteUrl;
+                if (cache.has(absoluteUrl)) return cache.get(absoluteUrl);
+
+                const resource = fetch(absoluteUrl).then(response => {
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status} while loading ${absoluteUrl}`);
+                    }
+                    return response.blob();
+                }).then(blob => new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = () => {
+                        let dataUrl = reader.result;
+                        if (/\.otf$/i.test(new URL(absoluteUrl).pathname)) {
+                            dataUrl = dataUrl.replace(/^data:[^;,]*/, "data:font/otf");
+                        }
+                        resolve(dataUrl);
+                    };
+                    reader.onerror = () => reject(reader.error);
+                    reader.readAsDataURL(blob);
+                }));
+                cache.set(absoluteUrl, resource);
+                return resource;
+            }
+
+            async function inlineCssResources(cssText, baseUrl, cache) {
+                const matches = Array.from(cssText.matchAll(/url\((?:"([^"]*)"|'([^']*)'|([^)]*))\)/g));
+                for (const match of matches) {
+                    const url = (match[1] || match[2] || match[3]).trim();
+                    const dataUrl = await resourceAsDataUrl(url, baseUrl, cache);
+                    cssText = cssText.replace(match[0], `url("${dataUrl}")`);
+                }
+                return cssText;
+            }
+
+            function downloadFile(blob, filename) {
+                const downloadUrl = URL.createObjectURL(blob);
+                const link = document.createElement("a");
+                link.href = downloadUrl;
+                link.download = filename;
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+            }
+
+            async function saveGridAsSvg() {
+                const grid = itemSlotGrid;
+                if (!grid.querySelector(".item-slot-mcui")) throw new Error("Render the inventory before saving it.");
+
+                await waitForItemSlots(grid);
+                await document.fonts.ready;
+                await Promise.all(Array.from(grid.querySelectorAll("img"), image => image.decode()));
+
+                const stylesheet = Array.from(document.styleSheets).find(sheet =>
+                    sheet.href && new URL(sheet.href).pathname.endsWith("/static/css/minecraft/item-slot.css")
+                );
+                if (!stylesheet) throw new Error("The inventory stylesheet has not loaded.");
+
+                const cache = new Map();
+                const styledElements = [grid, ...grid.querySelectorAll("*")];
+                const usesBold = styledElements.some(element => {
+                    const style = getComputedStyle(element);
+                    return style.fontFamily.includes("Minecraft") && Number.parseInt(style.fontWeight, 10) >= 600;
+                });
+                const usesItalic = styledElements.some(element => {
+                    const style = getComputedStyle(element);
+                    return style.fontFamily.includes("Minecraft") && style.fontStyle !== "normal";
+                });
+                const cssText = Array.from(stylesheet.cssRules)
+                    .filter(rule => {
+                        if (rule.type !== CSSRule.FONT_FACE_RULE) return true;
+                        const weight = rule.style.getPropertyValue("font-weight");
+                        const style = rule.style.getPropertyValue("font-style");
+                        if (weight === "bold" && !usesBold) return false;
+                        if (style === "italic" && !usesItalic) return false;
+                        if (weight === "bold" && style === "italic" && !(usesBold && usesItalic)) return false;
+                        return true;
+                    })
+                    .map(rule => rule.cssText)
+                    .join("\n");
+                const embeddedCss = await inlineCssResources(cssText, stylesheet.href, cache);
+                const clone = grid.cloneNode(true);
+                const originalImages = Array.from(grid.querySelectorAll("img"));
+                const clonedImages = Array.from(clone.querySelectorAll("img"));
+                const linkedImages = [];
+                for (let index = 0; index < originalImages.length; index++) {
+                    const source = originalImages[index].currentSrc || originalImages[index].src;
+                    const embeddedImage = new Image();
+                    try {
+                        embeddedImage.src = await resourceAsDataUrl(source, document.baseURI, cache);
+                    } catch (error) {
+                        const sourceUrl = new URL(source, document.baseURI);
+                        if (sourceUrl.origin === location.origin || ["data:", "blob:", "file:"].includes(sourceUrl.protocol)) {
+                            throw error;
+                        }
+                        clonedImages[index].src = sourceUrl.href;
+                        linkedImages.push(sourceUrl.href);
+                        continue;
+                    }
+                    await embeddedImage.decode();
+
+                    const imageBounds = originalImages[index].getBoundingClientRect();
+                    const scale = window.devicePixelRatio || 1;
+                    const canvas = document.createElement("canvas");
+                    canvas.width = Math.max(1, Math.round(imageBounds.width * scale));
+                    canvas.height = Math.max(1, Math.round(imageBounds.height * scale));
+                    const context = canvas.getContext("2d");
+                    if (!context) throw new Error("Could not prepare an inventory item image.");
+                    context.imageSmoothingEnabled = getComputedStyle(originalImages[index]).imageRendering !== "pixelated";
+
+                    const fit = Math.min(
+                        canvas.width / embeddedImage.naturalWidth,
+                        canvas.height / embeddedImage.naturalHeight
+                    );
+                    const imageWidth = embeddedImage.naturalWidth * fit;
+                    const imageHeight = embeddedImage.naturalHeight * fit;
+                    context.drawImage(
+                        embeddedImage,
+                        (canvas.width - imageWidth) / 2,
+                        (canvas.height - imageHeight) / 2,
+                        imageWidth,
+                        imageHeight
+                    );
+                    clonedImages[index].src = canvas.toDataURL("image/png");
+                }
+
+                const bounds = grid.getBoundingClientRect();
+                const width = Math.ceil(bounds.width);
+                const height = Math.ceil(bounds.height);
+                const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+                svg.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+                svg.setAttribute("width", width);
+                svg.setAttribute("height", height);
+                svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+
+                const style = document.createElementNS("http://www.w3.org/2000/svg", "style");
+                style.textContent = embeddedCss;
+                svg.appendChild(style);
+
+                const foreignObject = document.createElementNS("http://www.w3.org/2000/svg", "foreignObject");
+                foreignObject.setAttribute("width", width);
+                foreignObject.setAttribute("height", height);
+                const wrapper = document.createElementNS("http://www.w3.org/1999/xhtml", "div");
+                wrapper.style.width = `${width}px`;
+                wrapper.style.height = `${height}px`;
+                wrapper.appendChild(clone);
+                foreignObject.appendChild(wrapper);
+                svg.appendChild(foreignObject);
+
+                const svgBlob = new Blob([new XMLSerializer().serializeToString(svg)], {
+                    type: "image/svg+xml;charset=utf-8"
+                });
+                const filename = (titleInput.value.trim() || "inventory").replace(/[\\/:*?"<>|]/g, "_");
+                downloadFile(svgBlob, `${filename}.svg`);
+                return linkedImages;
             }
 
             async function onGetJsonClicked() {
@@ -552,6 +756,27 @@
                     onRenderClicked().catch(console.error);
                 });
             }
+
+            saveImageButton.addEventListener("click", async () => {
+                saveImageButton.disabled = true;
+                if (!confirm("The saved SVG will require access to external CSS and fonts, proceed?")) {
+                    saveImageButton.disabled = false;
+                    return;
+                }
+                try {
+                    const linkedImages = await saveGridAsSvg();
+                    saveImageStatus.textContent = linkedImages.length
+                        ? `SVG saved. ${linkedImages.length} external image(s) still require access to their source URL.`
+                        : location.protocol === "file:"
+                            ? "SVG saved, local assets still require the project files."
+                            : "SVG saved with its styles and images embedded.";
+                } catch (error) {
+                    console.error("Failed to save inventory image:", error);
+                    saveImageStatus.textContent = `Could not save image: ${error.message}`;
+                } finally {
+                    saveImageButton.disabled = false;
+                }
+            });
 
             if (getJsonButton) {
                 getJsonButton.addEventListener("click", (e) => {

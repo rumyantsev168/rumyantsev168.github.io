@@ -2,25 +2,25 @@
     font-family: "Minecraft";
     font-weight: normal;
     font-style: normal;
-    src: url("https://rumyantsev168.github.io/static/font/MinecraftRegular.otf");
+    src: url("../../font/MinecraftRegular.otf");
 }
 @font-face {
     font-family: "Minecraft";
     font-weight: bold;
     font-style: normal;
-    src: url("https://rumyantsev168.github.io/static/font/MinecraftBold.otf");
+    src: url("../../font/MinecraftBold.otf");
 }
 @font-face {
     font-family: "Minecraft";
     font-weight: normal;
     font-style: italic;
-    src: url("https://rumyantsev168.github.io/static/font/MinecraftItalic.otf");
+    src: url("../../font/MinecraftItalic.otf");
 }
 @font-face {
     font-family: "Minecraft";
     font-weight: bold;
     font-style: italic;
-    src: url("https://rumyantsev168.github.io/static/font/MinecraftBoldItalic.otf");
+    src: url("../../font/MinecraftBoldItalic.otf");
 }
 
 item-slot, item-slot-grid {
@@ -154,7 +154,7 @@ item-slot, item-slot-grid {
     border-style: solid;
     border-radius: 0;
     background-clip: padding-box;
-    border-image: url("https://rumyantsev168.github.io/static/minecraft/container_border.png") 4 fill repeat;
+    border-image: url("../../minecraft/container_border.png") 4 fill repeat;
     image-rendering: pixelated;
 }
 .item-slot-crafting-ui {
@@ -175,13 +175,13 @@ item-slot, item-slot-grid {
 }
 .item-slot-crafting-arrow-yes {
     image-rendering: pixelated;
-    background: url("https://rumyantsev168.github.io/static/minecraft/Crafting_Arrow.png") no-repeat;
+    background: url("../../minecraft/Crafting_Arrow.png") no-repeat;
     min-width: 2em;
     height: 1.6em;
 }
 .item-slot-crafting-arrow-no {
     image-rendering: pixelated;
-    background: url("https://rumyantsev168.github.io/static/minecraft/Crafting_Arrow_Error.png") no-repeat;
+    background: url("../../minecraft/Crafting_Arrow_Error.png") no-repeat;
     min-width: 2em;
     height: 1.6em;
     object-fit: cover;

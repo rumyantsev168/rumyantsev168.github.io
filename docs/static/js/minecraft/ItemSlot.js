@@ -3,6 +3,8 @@
 // Author: rumyantsev168 (https://github.com/rumyantsev168)
 // Source: https://rumyantsev168.github.io/static/js/minecraft/ItemSlot.js
 
+const itemSlotUseLocalAssets = document.currentScript?.hasAttribute("localassets") ?? false;
+
 /* Minecraft Color Codes Formatter */
 // Author: FoxInFlame (https://github.com/FoxInFlame)
 // Source: https://github.com/FoxInFlame/MinecraftColorCodes/blob/master/MinecraftColorCodes.min.3.7.js
@@ -39,7 +41,7 @@ const moveItemTooltip = (e, t) => {
 /* Item Slot */
 class ItemSlot extends HTMLElement {
     static assetsLoaded = false;
-    static loadingPromises = [];
+    static assetsLoading = null;
     static get observedAttributes() {
         return ["json", "large", "item", "count", "tooltip", "durability"];
     }
@@ -53,16 +55,22 @@ class ItemSlot extends HTMLElement {
 
     connectedCallback() {
         if (this._connected || this._rendering) return;
+        this._connected = true;
 
         if (ItemSlot.assetsLoaded) {
             this.render();
             return;
         }
 
-        if (ItemSlot.loadingPromises.length > 0) {
-            ItemSlot.loadingPromises.push(this.render.bind(this));
-            return;
-        }
+        ItemSlot.loadAssets()
+        .then(() => this.render())
+        .catch(err => console.error("Failed to load item-slot assets:", err));
+    }
+
+    // Ensures the necessary files are only loaded once
+    static loadAssets() {
+        if (ItemSlot.assetsLoaded) return Promise.resolve();
+        if (ItemSlot.assetsLoading) return ItemSlot.assetsLoading;
 
         const loadingIndicator = document.createElement("div");
         loadingIndicator.id = "item-slot-loading";
@@ -81,29 +89,8 @@ class ItemSlot extends HTMLElement {
         loadingIndicator.innerText = "Loading <item-slot> elements...";
         document.body.appendChild(loadingIndicator);
 
-        const loadPromise = this.loadAssets();
-        ItemSlot.loadingPromises.push(this.render.bind(this));
-
-        loadPromise.then(() => {
-            ItemSlot.assetsLoaded = true;
-            const promises = ItemSlot.loadingPromises;
-            ItemSlot.loadingPromises = [];
-            promises.forEach(resolve => resolve());
-        }).catch(err => {
-            console.error("Failed to load:", err);
-        }).finally(() => {
-            const loader = document.getElementById("item-slot-loading");
-            if (loader) loader.remove();
-        });
-
-        this._connected = true;
-    }
-
-    // Ensures the necessary files are only loaded once
-    loadAssets() {
-        return new Promise((resolve, reject) => {
-            const useLocal = document.currentScript?.hasAttribute("localassets");
-            const cssHref = useLocal 
+        ItemSlot.assetsLoading = new Promise((resolve, reject) => {
+            const cssHref = itemSlotUseLocalAssets
                 ? "static/css/minecraft/item-slot.css" 
                 : "https://rumyantsev168.github.io/static/css/minecraft/item-slot.css";
 
@@ -115,14 +102,20 @@ class ItemSlot extends HTMLElement {
                 document.head.appendChild(stylesheet);
             }
 
-            Promise.all([
-                new Promise((res, rej) => {
-                    if (stylesheet.sheet) res();
-                    stylesheet.onload = res;
-                    stylesheet.onerror = () => rej(new Error("Failed to load item-slot.css"));
-                })
-            ]).then(resolve).catch(reject);
+            if (stylesheet.sheet) {
+                resolve();
+            } else {
+                stylesheet.addEventListener("load", resolve, { once: true });
+                stylesheet.addEventListener("error", () => reject(new Error("Failed to load item-slot.css")), { once: true });
+            }
+        }).then(() => {
+            ItemSlot.assetsLoaded = true;
+        }).finally(() => {
+            const loader = document.getElementById("item-slot-loading");
+            if (loader) loader.remove();
+            ItemSlot.assetsLoading = null;
         });
+        return ItemSlot.assetsLoading;
     }
 
     async render() {
@@ -252,6 +245,7 @@ class ItemSlot extends HTMLElement {
         this.appendChild(itemSlot);
         this._rendered = true;
         this._rendering = false;
+        this.dispatchEvent(new Event("item-slot-rendered"));
     }
 
     disconnectedCallback() {
@@ -284,8 +278,11 @@ class ItemSlotGrid extends HTMLElement {
 
     connectedCallback() {
         if (this._connected || this._rendering) return;
-        this.render();
         this._connected = true;
+        if (!this.hasAttribute("json")) return;
+        ItemSlot.loadAssets()
+        .then(() => this.render())
+        .catch(err => console.error("Failed to load item-slot-grid assets:", err));
     }
 
     async render() {
@@ -307,7 +304,10 @@ class ItemSlotGrid extends HTMLElement {
         
         const dataUrl = this.getAttribute("json");
         await fetch(dataUrl)
-        .then(res => res.json())
+        .then(res => {
+            if (!res.ok) throw new Error(`HTTP ${res.status} while loading ${dataUrl}`);
+            return res.json();
+        })
         .then(data => {
             width = data.width || 3;
             height = data.height || 3;
@@ -317,14 +317,11 @@ class ItemSlotGrid extends HTMLElement {
             isError = data.error;
             result = data.result;
         }).catch(err => {
-            width = 3;
-            height = 3;
-            title = "";
-            doContinue = true;
-            rows = [[], [], []];
-            isError = false;
-            result = null;
+            console.error("Failed to load item-slot-grid JSON:", err);
+            this._rendering = false;
         });
+
+        if (!rows) return;
 
             if (title) {
                 const titleSpan = document.createElement("span");
@@ -346,7 +343,7 @@ class ItemSlotGrid extends HTMLElement {
                         const itemDataUrl = URL.createObjectURL(itemDataBlob);
                         itemSlotEl = document.createElement("item-slot");
                         itemSlotEl.setAttribute("json", itemDataUrl);
-                        setTimeout(() => { URL.revokeObjectURL(itemDataBlob) }, 1000);
+                        itemSlotEl.addEventListener("item-slot-rendered", () => URL.revokeObjectURL(itemDataUrl), { once: true });
                     } else {
                         itemSlotEl = document.createElement("div");
                         itemSlotEl.style.width = "2.2em";
@@ -369,7 +366,7 @@ class ItemSlotGrid extends HTMLElement {
                 const itemDataUrl = URL.createObjectURL(itemDataBlob);
                 const itemSlotEl = document.createElement("item-slot");
                 itemSlotEl.setAttribute("json", itemDataUrl);
-                setTimeout(() => { URL.revokeObjectURL(itemDataBlob) }, 1000);
+                itemSlotEl.addEventListener("item-slot-rendered", () => URL.revokeObjectURL(itemDataUrl), { once: true });
                 const arrow = document.createElement("div");
                 arrow.className = isError ? "item-slot-crafting-arrow-no" :
                                             "item-slot-crafting-arrow-yes";
@@ -384,13 +381,17 @@ class ItemSlotGrid extends HTMLElement {
             this.appendChild(mainContainer);
             this._rendered = true;
             this._rendering = false;
+            this.dispatchEvent(new Event("item-slot-grid-rendered"));
     }
 
     attributeChangedCallback(name, oldValue, newValue) {
         if (oldValue === newValue || !this._connected) return;
         this.innerHTML = "";
         this._rendered = false;
-        this.render();
+        if (name === "json" && !newValue) return;
+        ItemSlot.loadAssets()
+        .then(() => this.render())
+        .catch(err => console.error("Failed to load item-slot-grid assets:", err));
     }
 }
 
