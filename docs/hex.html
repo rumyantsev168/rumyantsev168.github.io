@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0">
+    <meta name="description" content="Write a file from hexadecimal byte values.">
+    <link rel="icon" href="static/icons/Binary.png">
+    <link rel="stylesheet" href="static/css/stylesheet.css">
+    <script async data-goatcounter="https://rumyantsev168.goatcounter.com/count" src="//gc.zgo.at/count.js"></script>
+    <title>Hex File Writer</title>
+</head>
+<body>
+    <main style="max-width: 640px">
+        <header>
+            <h1>Hex File Writer</h1>
+            <hr size="1px">
+        </header>
+        <p class="text-center">
+            Enter hexadecimal byte values to write a file. <br>
+            Separate bytes with spaces, newlines or enter them continiously.
+        </p>
+        <form class="form">
+            <div>
+                <label for="hex-input">Hex contents</label>
+                <textarea id="hex-input" style="font-family: monospace;" placeholder="Example: 48 65 6c 6c 6f"></textarea>
+                <div class="buttons">
+                    <span id="byte-count">0 bytes</span>
+                    <div style="flex: 1;"></div>
+                    <button type="button" id="write-btn">Get File</button>
+                    <button type="button" id="clear-btn">Clear</button>
+                </div>
+            </div>
+        </form>
+    </main>
+    <script src="static/js/main.js"></script>
+    <script>
+        const hexInput = document.getElementById("hex-input");
+        const byteCount = document.getElementById("byte-count");
+
+        function parseHexBytes(text) {
+            const hex = text.replace(/\s+/g, "");
+            if (!/^(?:[0-9a-fA-F]{2})*$/.test(hex)) {
+                throw new Error("Enter complete hexadecimal bytes (two hex digits per byte).");
+            }
+            return Uint8Array.from({ length: hex.length / 2 }, (_, index) =>
+                Number.parseInt(hex.slice(index * 2, index * 2 + 2), 16)
+            );
+        }
+
+        function updateByteCount() {
+            try {
+                const bytes = parseHexBytes(hexInput.value);
+                byteCount.textContent = `${bytes.length} ${bytes.length === 1 ? "byte" : "bytes"}`;
+                byteCount.style.color = "";
+            } catch {
+                byteCount.textContent = "Invalid hex";
+                byteCount.style.color = "red";
+            }
+        }
+
+        hexInput.addEventListener("input", updateByteCount);
+
+        document.getElementById("clear-btn").addEventListener("click", () => {
+            hexInput.value = "";
+            updateByteCount();
+        });
+
+        document.getElementById("write-btn").addEventListener("click", () => {
+            let bytes;
+            try {
+                bytes = parseHexBytes(hexInput.value);
+            } catch (error) {
+                alert(error.message);
+                return;
+            }
+
+            const extensionInput = prompt("Enter a file extension (without a dot):", "bin");
+            if (extensionInput === null) return;
+            const extension = extensionInput.trim().replace(/^\.+/, "");
+            if (!/^[a-zA-Z0-9_-]+$/.test(extension)) {
+                alert("Enter a valid extension using only letters, numbers, hyphens, or underscores.");
+                return;
+            }
+
+            const blob = new Blob([bytes], { type: "application/octet-stream" });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = `output.${extension}`;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        });
+
+        updateByteCount();
+    </script>
+    <noscript>
+        <div class="warning">
+            <img src="static/icons/Warning.png" height="20">
+            <p>
+                Sorry, but this website won't work properly with JavaScript disabled. Please <a href="https://www.enable-javascript.com" target="_blank">enable</a> it.
+            </p>
+        </div>
+    </noscript>
+</body>
+</html>

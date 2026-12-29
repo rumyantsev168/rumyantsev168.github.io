@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0">
+    <meta name="description" content="Convert small files to decimal and back.">
+    <link rel="icon" href="static/icons/Binary.png">
+    <link rel="stylesheet" href="static/css/stylesheet.css">
+    <script async data-goatcounter="https://rumyantsev168.goatcounter.com/count" src="//gc.zgo.at/count.js"></script>
+    <title>File to Number Converter</title>
+</head>
+<body>
+    <main style="max-width: 650px">
+        <header>
+            <h1>File to Number Converter</h1>
+            <hr size="1px">
+        </header>
+        <p class="text-center">
+            Convert files to a decimal integer, then decode the integer back into a <small style="font-family: monospace;">.bin</small> file.<br>
+            The byte length is needed to preserve leading zero bytes.
+        </p>
+        <form class="form">
+            <div>
+                <label for="file-input">File to encode (up to 1 KB)</label>
+                <div class="buttons">
+                    <div>
+                        <input type="file" id="file-input">
+                    </div>
+                    <div style="flex: 1;"></div>
+                    <button type="button" id="encode-btn">Convert</button>
+                    <button type="button" id="clear-btn">Clear</button>
+                </div>
+            </div>
+            <div>
+                <textarea id="decimal-output" placeholder="The decimal value will appear here..." readonly></textarea>
+                <div class="buttons">
+                    <span id="byte-length-output">0 bytes</span>
+                    <div style="flex: 1;"></div>
+                    <button type="button" id="copy-btn" disabled title="Nothing to copy!">Copy</button>
+                </div>
+            </div>
+            <hr>
+            <div>
+                <label for="decimal-input">Decimal value to decode</label>
+                <textarea id="decimal-input" inputmode="numeric" placeholder="Enter a non-negative decimal integer..."></textarea>
+            </div>
+            <div class="buttons">
+                <span>File size:</span>
+                <input type="number" id="byte-length-input" min="0" max="1023" step="1" required style="width: 6ch">
+                <span>bytes</span>
+                <div style="flex: 1;"></div>
+                <button type="button" id="decode-btn">Get BIN</button>
+            </div>
+        </form>
+    </main>
+    <script src="static/js/main.js"></script>
+    <script src="static/js/copy.js"></script>
+    <script>
+        const fileInput = document.getElementById("file-input");
+        const decimalOutput = document.getElementById("decimal-output");
+        const byteLengthOutput = document.getElementById("byte-length-output");
+        const decimalInput = document.getElementById("decimal-input");
+        const byteLengthInput = document.getElementById("byte-length-input");
+        const copyButton = document.getElementById("copy-btn");
+
+        function downloadBlob(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        document.getElementById("encode-btn").addEventListener("click", async () => {
+            const file = fileInput.files[0];
+            if (!file) {
+                alert("Choose a file first.");
+                return;
+            }
+            if (file.size >= 1024) {
+                alert("The file must be smaller than 1 KiB (1024 bytes).");
+                return;
+            }
+
+            try {
+                const bytes = new Uint8Array(await file.arrayBuffer());
+                const value = bytes.reduce((number, byte) => (number << 8n) | BigInt(byte), 0n);
+                decimalOutput.value = value.toString(10);
+                byteLengthOutput.innerText = `${bytes.length} ${bytes.length === 1 ? "byte" : "bytes"}`;
+                copyButton.disabled = decimalOutput.value.length === 0;
+                copyButton.title = copyButton.disabled ? "Nothing to copy!" : "";
+            } catch (error) {
+                console.error("Failed to convert file to decimal:", error);
+                alert(`Could not convert this file: ${error.message}`);
+            }
+        });
+
+        document.getElementById("clear-btn").addEventListener("click", () => {
+            fileInput.value = "";
+            decimalOutput.value = "";
+            decimalInput.value = "";
+            byteLengthInput.value = "";
+            copyButton.disabled = true;
+            copyButton.title = "Nothing to copy!";
+        });
+
+        copyButton.addEventListener("click", () => copyTextarea("decimal-output"));
+
+        document.getElementById("decode-btn").addEventListener("click", () => {
+            const decimal = decimalInput.value.trim();
+            const byteLength = Number(byteLengthInput.value);
+            if (!/^\d+$/.test(decimal)) {
+                alert("Enter a non-negative decimal integer.");
+                return;
+            }
+            if (byteLengthInput.value.trim() === "") {
+                alert("Enter the original byte length.");
+                return;
+            }
+            if (!Number.isInteger(byteLength) || byteLength < 0 || byteLength >= 1024) {
+                alert("Enter an byte length from 0 to 1023.");
+                return;
+            }
+
+            const normalizedDecimal = decimal.replace(/^0+(?=\d)/, "");
+            const maxDecimalDigits = byteLength === 0
+                ? 1
+                : Math.ceil(byteLength * Math.log10(256));
+            if (normalizedDecimal.length > maxDecimalDigits) {
+                alert("The decimal value does not fit in the specified number of bytes.");
+                return;
+            }
+
+            const value = BigInt(normalizedDecimal);
+            if (value >= (1n << (8n * BigInt(byteLength))) && !(byteLength === 0 && value === 0n)) {
+                alert("The decimal value does not fit in the specified number of bytes.");
+                return;
+            }
+
+            const bytes = new Uint8Array(byteLength);
+            let remaining = value;
+            for (let index = byteLength - 1; index >= 0; index--) {
+                bytes[index] = Number(remaining & 0xFFn);
+                remaining >>= 8n;
+            }
+            downloadBlob(new Blob([bytes], { type: "application/octet-stream" }), "output.bin");
+        });
+    </script>
+    <noscript>
+        <div class="warning">
+            <img src="static/icons/Warning.png" height="20">
+            <p>
+                Sorry, but this website won't work properly with JavaScript disabled. Please <a href="https://www.enable-javascript.com" target="_blank">enable</a> it.
+            </p>
+        </div>
+    </noscript>
+</body>
+</html>

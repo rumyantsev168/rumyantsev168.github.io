@@ -111,12 +111,12 @@
                         <input disabled type="text" id="resultOnclickInput" placeholder="Onclick JS">
                     </div>
                     <div class="buttons">
-                        <a href="ItemSlot.html">How to use the JSON?</a>
+                        <a href="ItemSlot.html">Guide</a>
+                        <button type="button" id="importJsonButton">Import JSON</button>
                         <button type="button" id="getJsonButton">Get JSON</button>
                         <button type="button" id="saveImageButton" title="Must render before saving an SVG!" disabled>Get SVG</button>
                         <button type="button" id="renderButton">Render</button>
                     </div>
-                    <small id="saveImageStatus" role="status" aria-live="polite" style="display: block; text-align: right;"></small>
                 </form>
             </div>
             <div style="display: flex; flex-direction: column; align-items: center; gap: 20px; height: calc(100% - 20px); overflow: hidden; margin: 10px 0">
@@ -177,14 +177,15 @@
             const addEditItemLabel = document.querySelector("label[for='urlInput']");
             const addButton = document.getElementById("addButton");
             const getJsonButton = document.getElementById("getJsonButton");
+            const importJsonButton = document.getElementById("importJsonButton");
             const renderButton = document.getElementById("renderButton");
             const saveImageButton = document.getElementById("saveImageButton");
-            const saveImageStatus = document.getElementById("saveImageStatus");
 
             // State
             let items = [];
             let editingIndex = -1;
             let editingImageDataUrl = null;
+            let resultImageDataUrl = null;
             let continueFlag = false;
 
             form.addEventListener("change", (event) => {
@@ -224,6 +225,7 @@
             clearButtonResult.addEventListener("click", () => {
                 urlInputResult.value = "";
                 fileInputResult.value = "";
+                resultImageDataUrl = null;
             });
 
             // Helpers
@@ -264,6 +266,7 @@
                 } else {
                     if (urlVal) item.image = urlVal;
                     else if (!isResult && editingImageDataUrl) item.image = editingImageDataUrl;
+                    else if (isResult && resultImageDataUrl) item.image = resultImageDataUrl;
                     const countVal = countInput.value?.trim();
                     if (countVal) item.count = countVal;
                     const tooltipVal = tooltipInput.value?.trim();
@@ -529,6 +532,106 @@
                 };
             }
 
+            function validateImportedItem(item, description) {
+                if (item === null) return;
+                if (!item || typeof item !== "object" || Array.isArray(item)) {
+                    throw new Error(`${description} must be an item object or null.`);
+                }
+                if (item.image !== undefined && typeof item.image !== "string") {
+                    throw new Error(`${description} image must be a string.`);
+                }
+                if (item.count !== undefined && typeof item.count !== "string" && typeof item.count !== "number") {
+                    throw new Error(`${description} count must be text or a number.`);
+                }
+                if (item.tooltip !== undefined && typeof item.tooltip !== "string") {
+                    throw new Error(`${description} tooltip must be a string.`);
+                }
+                if (item.style !== undefined && typeof item.style !== "string") {
+                    throw new Error(`${description} style must be a string.`);
+                }
+                if (item.onclick !== undefined && typeof item.onclick !== "string") {
+                    throw new Error(`${description} onclick must be a string.`);
+                }
+                if (item.durability !== undefined && typeof item.durability !== "number") {
+                    throw new Error(`${description} durability must be a number.`);
+                }
+                if (item.large !== undefined && typeof item.large !== "boolean") {
+                    throw new Error(`${description} large must be a boolean.`);
+                }
+            }
+
+            function validateImportedGrid(data) {
+                if (!data || typeof data !== "object" || Array.isArray(data)) {
+                    throw new Error("The JSON file must contain an inventory object.");
+                }
+                if (!Number.isInteger(data.width) || data.width < 1 || data.width > 100 ||
+                    !Number.isInteger(data.height) || data.height < 1 || data.height > 100 ||
+                    data.width * data.height > 10000) {
+                    throw new Error("Inventory width and height must be integers from 1 to 100, with at most 10,000 slots.");
+                }
+                if (!Array.isArray(data.rows) || data.rows.length > data.height) {
+                    throw new Error("Inventory rows must be an array no taller than the inventory.");
+                }
+                if (data.title !== undefined && typeof data.title !== "string") {
+                    throw new Error("Inventory title must be a string.");
+                }
+                if (data.continue !== undefined && typeof data.continue !== "boolean") {
+                    throw new Error("Inventory continue must be a boolean.");
+                }
+                if (data.error !== undefined && typeof data.error !== "boolean") {
+                    throw new Error("Inventory error must be a boolean.");
+                }
+                data.rows.forEach((row, rowIndex) => {
+                    if (!Array.isArray(row) || row.length > data.width) {
+                        throw new Error(`Inventory row ${rowIndex + 1} must be an array no wider than the inventory.`);
+                    }
+                    row.forEach((item, columnIndex) => {
+                        validateImportedItem(item, `Item at row ${rowIndex + 1}, column ${columnIndex + 1}`);
+                    });
+                });
+                if (data.result !== undefined) {
+                    validateImportedItem(data.result, "Result");
+                }
+                return data;
+            }
+
+            function setResultInputs(result) {
+                const hasResult = result !== null;
+                resultCheck.checked = hasResult;
+                resultCheck.dispatchEvent(new Event("change", { bubbles: true }));
+                fileInputResult.value = "";
+                resultImageDataUrl = result?.image?.startsWith("data:") ? result.image : null;
+                urlInputResult.value = result?.image && !result.image.startsWith("data:") ? result.image : "";
+                countInputResult.value = result?.count ?? "";
+                durabilityInputResult.value = result?.durability ?? "";
+                tooltipInputResult.value = result?.tooltip ?? "";
+                stylesInputResult.value = result?.style ?? "";
+                onclickInputResult.value = result?.onclick ?? "";
+                resultLargeCheck.checked = result?.large === true;
+                resultErrorCheck.checked = false;
+            }
+
+            async function importJsonFile(file) {
+                const data = validateImportedGrid(JSON.parse(await file.text()));
+                const importedItems = [];
+                for (let rowIndex = 0; rowIndex < data.height; rowIndex++) {
+                    const row = data.rows[rowIndex] || [];
+                    for (let columnIndex = 0; columnIndex < data.width; columnIndex++) {
+                        importedItems.push(row[columnIndex] ?? null);
+                    }
+                }
+
+                clearAddInputs();
+                titleInput.value = data.title || "";
+                widthInput.value = data.width;
+                heightInput.value = data.height;
+                items = importedItems;
+                continueFlag = data.continue === true;
+                setResultInputs(data.result ?? null);
+                resultErrorCheck.checked = data.error === true;
+                updateItemsDetails();
+            }
+
             let currentJsonUrl = null;
             function setGridJsonUrlFromObject(obj) {
                 if (currentJsonUrl) {
@@ -764,15 +867,19 @@
                     return;
                 }
                 try {
+                    document.body.style.cursor = "progress";
                     const linkedImages = await saveGridAsSvg();
-                    saveImageStatus.textContent = linkedImages.length
+                    document.body.style.cursor = "default";
+                    alert(
+                        linkedImages.length
                         ? `SVG saved. ${linkedImages.length} external image(s) still require access to their source URL.`
                         : location.protocol === "file:"
                             ? "SVG saved, local assets still require the project files."
-                            : "SVG saved with its styles and images embedded.";
+                            : "SVG saved with its styles and images embedded."
+                    );
                 } catch (error) {
                     console.error("Failed to save inventory image:", error);
-                    saveImageStatus.textContent = `Could not save image: ${error.message}`;
+                    alert(`Could not save image: ${error.message}`);
                 } finally {
                     saveImageButton.disabled = false;
                 }
@@ -781,6 +888,27 @@
             if (getJsonButton) {
                 getJsonButton.addEventListener("click", (e) => {
                     onGetJsonClicked().catch(console.error);
+                });
+            }
+
+            if (importJsonButton) {
+                const importFileInput = document.createElement("input");
+                importFileInput.type = "file";
+                importFileInput.accept = ".json,application/json";
+                importFileInput.hidden = true;
+                importJsonButton.after(importFileInput);
+                importJsonButton.addEventListener("click", () => importFileInput.click());
+                importFileInput.addEventListener("change", async () => {
+                    const file = importFileInput.files[0];
+                    if (!file) return;
+                    try {
+                        await importJsonFile(file);
+                    } catch (error) {
+                        console.error("Failed to import inventory JSON:", error);
+                        alert(`Could not import JSON: ${error.message}`);
+                    } finally {
+                        importFileInput.value = "";
+                    }
                 });
             }
 

@@ -45,7 +45,7 @@
                 <ul>
                     <li><a href="reddit.html">Reddit Message Link Generator</a></li>
                     <li><a href="uri.html">URI Component Encoder/Decoder</a></li>
-                    <li><a href="binary.html">Text to binary converter</a></li>
+                    <li><a href="convert.html">Text and Base converter</a></li>
                     <li><a href="github.html">GitHub repo viewer</a></li>
                     <li><a href="charcount.html">Character Counter</a></li>
                     <li><a href="map.html">World Map</a></li>
@@ -80,6 +80,7 @@
                     <li><a href="departures.html">Departures Board</a></li>
                 </ul>
                 <div style="flex: 1; display: flex; align-items: center; justify-content: center;">
+                    <item-slot-grid json="static/data/minecraft/ItemSlot/Inventory.json"></item-slot-grid>
                     <player-display id="player-display" username="Steve" no-overlay></player-display>
                 </div>
             </div>
@@ -101,6 +102,7 @@
     <script src="static/js/main.js"></script>
     <script src="static/js/SplitFlap.js" localassets></script>
     <script src="static/js/LetterBoard.js" localassets></script>
+    <script src="static/js/minecraft/ItemSlot.js" localassets></script>
     <script src="static/js/minecraft/PlayerDisplay.js" localassets></script>
     <script>
         // Add the version badge

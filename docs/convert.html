@@ -22,7 +22,7 @@
         <form class="form">
             <div>
                 <label for="input-txt">Input</label>
-                <textarea id="input-txt"></textarea>
+                <textarea id="input-txt" placeholder="Enter here..."></textarea>
                 <div class="buttons">
                     <span>
                         <button type="button" id="convert-btn">Convert</button>
@@ -46,17 +46,22 @@
                     <button type="button" id="clear-btn">Clear</button>
                 </div>
             </div>
-
-            <!--Decode-->
             <div>
                 <label for="output-txt">Output</label>
-                <textarea id="output-txt" style="font-family: monospace;"></textarea>
+                <textarea id="output-txt" style="font-family: monospace;" readonly></textarea>
                 <div class="buttons">
                     <button type="button" disabled title="Nothing to copy!" id="copy-btn">Copy</button>
                     <button type="button" disabled title="Nothing to save!" id="save-btn">Save</button>
                 </div>
             </div>
         </form>
+        <p>
+            Also try:
+            <ul>
+                <li><a href="convert2.html">File to Number Converter</a></li>
+                <li><a href="hex.html">Hex file writer</a></li>
+            </ul>
+        </p>
     </main>
     <script src="static/js/main.js"></script>
     <script src="static/js/copy.js"></script>
@@ -98,7 +103,7 @@
             return toBase === 0
                 ? codePoints.map(codePoint => String.fromCodePoint(codePoint)).join("")
                 : codePoints
-                    .map(codePoint => codePoint.toString(toBase).padStart(toBase === 2 ? 8 : 0, "0"))
+                    .map(codePoint => codePoint.toString(toBase).padStart(toBase == 2 ? 8 : (toBase == 16 ? 2 : 0), "0"))
                     .join(" ");
         }
 
@@ -131,7 +136,7 @@
             const file = new Blob([outputText.value], { type: "text/plain;charset=utf-8" });
             const link = document.createElement("a");
             link.href = URL.createObjectURL(file);
-            link.download = prompt("Enter a filename to save:", "output.txt") || "output.txt";
+            link.download = "output.txt";
             document.body.append(link);
             link.click();
             link.remove();
